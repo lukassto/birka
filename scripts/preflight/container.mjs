@@ -4,7 +4,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { CACHE_DIR, CACHE_VOLUME } from './config.mjs';
+import { CACHE_DIR, CACHE_VOLUME, CONTAINER_CPUS } from './config.mjs';
 import { FAILED } from './runner.mjs';
 
 const TAR_IN = '/tmp/preflight-src.tar';
@@ -19,7 +19,7 @@ npm install --global --silent n "pnpm@$PREFLIGHT_PNPM"
 n "$PREFLIGHT_NODE" > /dev/null
 hash -r
 pnpm config set --global store-dir ${CACHE_DIR}/pnpm-store
-echo "container: $(uname -sm), node $(node --version), pnpm $(pnpm --version)"
+echo "container: $(uname -sm), $(nproc) cores, node $(node --version), pnpm $(pnpm --version)"
 mkdir -p /boot
 tar -xf ${TAR_IN} -C /boot
 cd /boot
@@ -27,6 +27,12 @@ node scripts/preflight.mjs --inside --tar ${TAR_IN} --jobs "$PREFLIGHT_JOBS" --r
 `;
 
 const docker = (args, stdio = 'inherit') => spawnSync('docker', args, { stdio, encoding: 'utf8' });
+
+/** The cores the container may use: as many as a CI runner has, or all of a smaller machine. */
+function cpuSet() {
+  const total = Number(docker(['info', '--format', '{{.NCPU}}'], 'pipe').stdout) || 1;
+  return `--cpuset-cpus=0-${Math.min(CONTAINER_CPUS, total) - 1}`;
+}
 
 export function dockerAvailable() {
   return docker(['info'], 'ignore').status === 0;
@@ -44,6 +50,7 @@ export function runInContainer({ image, node, pnpm, jobs, seed, tarPath, workDir
       'create',
       '--init',
       '--ipc=host',
+      cpuSet(),
       ...flags,
       '-v',
       `${CACHE_VOLUME}:${CACHE_DIR}`,

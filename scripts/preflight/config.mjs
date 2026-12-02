@@ -22,6 +22,12 @@ export const playwrightImage = (version) => `mcr.microsoft.com/playwright:v${ver
 /** Keeps the pnpm store and the Node download between runs. Nothing of the working tree is in it. */
 export const CACHE_VOLUME = 'birka-preflight-cache';
 export const CACHE_DIR = '/cache';
+/**
+ * A hosted runner for a public repository has 4 cores. Playwright starts one worker per two
+ * cores, so a container that sees every core of a workstation runs more browsers at once than
+ * CI does and runs out of memory.
+ */
+export const CONTAINER_CPUS = 4;
 export const LYCHEE_IMAGE = 'lycheeverse/lychee:latest';
 
 /** File types and exclusions of the dash check, the same as the grep in the docs job of ci.yml. */
