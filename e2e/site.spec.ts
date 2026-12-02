@@ -3,9 +3,6 @@ import { gotoPage, layoutShift, PAGES, watchLayoutShift } from './helpers';
 
 // Checks for the site as a whole: navigation, search, metadata, stability.
 
-/** Upper bound of a good cumulative layout shift in the Core Web Vitals. */
-const GOOD_LAYOUT_SHIFT = 0.1;
-
 test.describe('layout stability (Chromium)', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'the Layout Instability API is Chromium only');
 
@@ -38,12 +35,7 @@ test.describe('layout stability (Chromium)', () => {
     await page.goto(PAGES.home, { waitUntil: 'networkidle' });
     await page.evaluate(() => document.fonts.ready);
     await page.locator('astro-island:not([ssr])').first().waitFor({ state: 'attached' });
-    const shift = await layoutShift(page);
-    // macOS paints the hero without any layout shift entry. Astro's fallback faces need Arial and
-    // Courier New, which Linux does not have: there the text is first painted in the system font
-    // and changes width when Geist arrives (0.03 on a CI runner). The score must stay "good".
-    if (process.platform === 'darwin') expect(shift).toBe(0);
-    else expect(shift).toBeLessThan(GOOD_LAYOUT_SHIFT);
+    expect(await layoutShift(page)).toBe(0);
     await context.close();
   });
 });
