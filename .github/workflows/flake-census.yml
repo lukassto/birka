@@ -77,8 +77,9 @@ jobs:
           else
             pnpm e2e --grep popup-virtual-perf --workers=1 --reporter=json,list
           fi
+      # Also after a timeout: the reports that were written before it still count.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !cancelled() }}
+        if: always()
         with:
           name: flake-run-${{ matrix.run }}
           path: reports/flake/
