@@ -7,3 +7,8 @@ Version 2.0. See the LICENSE file.
 
 birka has no runtime dependencies. React and React DOM are peer dependencies
 and are not distributed with the package.
+
+The website in demo/ (not part of the npm package) ships the fonts Geist and
+Geist Mono, Copyright 2024 The Geist Project Authors
+(https://github.com/vercel/geist-font), licensed under the SIL Open Font
+License, Version 1.1. See demo/public/licenses.

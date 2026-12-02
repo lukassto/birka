@@ -11,8 +11,7 @@
         "scripts/*.{mjs,ts}",
         "src/components/{Kbd,Sidebar,MobileMenuFooter,Footer,Head}.astro"
       ],
-      "project": ["src/**", "scripts/**"],
-      "ignoreDependencies": ["@fontsource-variable/geist", "@fontsource-variable/geist-mono"]
+      "project": ["src/**", "scripts/**"]
     }
   }
 }
