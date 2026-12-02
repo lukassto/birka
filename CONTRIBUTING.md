@@ -27,7 +27,7 @@ Use the latest patch release of Node 22 or 24. The published package supports No
 
 ## Checks
 
-`pnpm check` runs what CI runs for one Node version: lint, typecheck, unit and component tests, build, publint, attw, size budget, knip and the check of the packed files. CI adds a Node matrix, a React 18 job, the end-to-end tests against the packed tarball, `pnpm audit`, spelling, links and the prose rules.
+`pnpm check` runs what CI runs for one Node version: lint, typecheck, unit and component tests, build, publint, attw, size budget, knip and the check of the packed files. CI adds a Node matrix, a React 18 job, `pnpm audit`, spelling, links and the prose rules. The end-to-end tests run on a pull request only when `src/`, `demo/`, `e2e/`, the scripts or the lockfile changed, and in Chromium only; the workflow `e2e-full` runs all three browsers and the frame time specs every night and on demand, and opens an issue when it fails. The run on `main` after a merge does not repeat them.
 
 `pnpm check:all` adds the website under `demo/`: lint, typecheck and knip over both workspaces. Run it after a change under `demo/`.
 
@@ -43,7 +43,7 @@ pnpm exec playwright install
 pnpm e2e
 ```
 
-The frame time specs (`e2e/popup-virtual-perf.spec.ts`) need a quiet machine. CI runs them alone with one worker, after the other specs. If they fail locally while the machine is busy, run `pnpm e2e --grep popup-virtual-perf --workers=1`.
+The frame time specs (`e2e/popup-virtual-perf.spec.ts`) need a quiet machine. The nightly `e2e-full` workflow runs them alone with one worker, after the other specs. If they fail locally while the machine is busy, run `pnpm e2e --grep popup-virtual-perf --workers=1`.
 
 `pnpm check:docs` runs the `docs` job of CI: the dash rule, `vale README.md CONTRIBUTING.md SECURITY.md SUPPORT.md docs`, `typos` and `lychee --offline --include-fragments README.md docs`. These tools live outside of pnpm. Vale and typos run through `uvx` when they are not installed. lychee has to be installed, and the command names the step as skipped when it is missing. It checks the working tree as it is, while `pnpm preflight` runs the same job in a clean checkout.
 
