@@ -45,25 +45,28 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  # A run started by hand reports to the person who started it, not to an issue.
+  # One open issue at a time: a second red run adds a comment to it. A run started by hand
+  # reports to the person who started it, not to an issue.
   report:
     needs: frame-times
     if: failure() && github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
-      contents: read
       issues: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          sparse-checkout: scripts/ci
       - name: Open or update the issue
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TITLE: Frame time specs failed on main
         run: |
-          scripts/ci/open-issue.sh "Frame time specs failed on main" "The frame time specs failed on \`$GITHUB_SHA\`: $RUN_URL
+          body="The frame time specs failed on \`$GITHUB_SHA\`: $RUN_URL
 
-          The log prints the measured numbers of every spec. Start the \`perf\` workflow by hand on the same commit to see whether it repeats, or the \`flake census\` workflow to count how often. Locally: \`pnpm e2e:perf\` on a quiet machine. See \"Tests that may differ between runs\" in CONTRIBUTING.md."
+          The log prints the measured numbers of every spec. Start the \`perf\` workflow by hand on the same commit to see whether it repeats, or the \`flake census\` workflow to count how often. Locally: \`pnpm e2e:perf\` on a quiet machine."
+          existing="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number // empty')"
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$body"
+          fi

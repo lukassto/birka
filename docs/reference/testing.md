@@ -36,7 +36,25 @@ Set `E2E_PORT` to run any of them against a demo that is already being served on
 
 Matching is tolerant on purpose. Spoken phrases are lower-cased, punctuation is dropped, and position words accept `of`, `von` and `из`, because readers differ in commas and role words. Each flow stores the complete spoken phrase log as a test attachment and prints it.
 
-Projects per OS (`playwright.assistive.config.ts`): VoiceOver with WebKit and Chromium, NVDA with Chromium and Firefox, Orca with Firefox. Guidepup runs them serially and headed. The workflow `.github/workflows/assistive.yml` runs NVDA on `windows-2025`, Orca on `ubuntu-26.04` and VoiceOver on `macos-26` for changes under `src/` and `e2e/assistive/`, on demand and weekly. It sets the machine up with `guidepup setup --ci`, uploads the phrase logs and pins every action by commit SHA.
+A reader records speech only while a command captures it. The flows therefore run every key press with full capture, wrap the DOM focus in `reader.capture()`, and listen again while they wait for a phrase, so a debounced live region is heard.
+
+The readers differ in three places, and the flows allow for exactly these:
+
+- **NVDA** speaks a word with a capital inside as two words (`Java Script`), so the label patterns accept a space there.
+- **VoiceOver** has no speech events, only its last phrase. Guidepup asks for it after a command and can miss an announcement that is replaced within a second, for example by `collapsed`. `voiceover-recorder.ts` keeps one `osascript` process up for the whole test that asks about fifty times a second, also while a command runs, and reports a phrase only when it changes, so old speech never answers a new check. Every test attaches `voiceover-state` (VoiceOver process, accessibility permission, every phrase with its time) and, when it fails, a picture of the screen. The focus flow also presses VO-F3 (describe item), because the popup that opens on focus can cut the focus announcement short.
+- **Orca** runs under a window manager (openbox). Its speech monitor window takes the keyboard focus on every start, and without a window manager the keys never reach the browser. The focus flow also asks "where am I" (Orca+KP_Enter), for the same reason as VO-F3. Focus mode is switched on for the whole test, because a field that a script focuses does not always switch Orca to it, and in browse mode Orca keeps the keys for itself. Text is typed through Playwright while Orca captures, as the Guidepup guide for Orca says, and Arrow Down, Enter and Backspace are real key events. Orca names the active option without `1 of 3`, so its option check asks for the label only. Orca needs two command aliases until `@guidepup/playwright` reads the commands that Guidepup 0.40.0 groups by service (`orca.sr.ts`).
+
+What the workflow verifies on GitHub's runners today (pull request 6, six runs):
+
+| Reader | Verified | Status in the workflow |
+| --- | --- | --- |
+| NVDA, Chromium and Firefox | All nine flows in both browsers, 18 of 18, in 4 of 6 runs. The other two runs passed 17 of 18, each with one Firefox test | Has to pass |
+| Orca, Firefox | The focus announcement with label and role, the suggestion count in English, German and Russian, and the loading and error announcements, 3 of 9 flows | Diagnostic, `continue-on-error` |
+| VoiceOver, WebKit and Chromium | 15 to 18 of 18 tests per run, 18 in one run of four. Focus, count, option position, Backspace, async and Russian pass every time. In the three flows where Enter adds a tag and closes the popup, VoiceOver sometimes says `collapsed` and never speaks the live region. The recorder asks every 20 ms and shows the phrase is absent, not missed | Diagnostic, `continue-on-error`, until the component announces after the popup has closed |
+
+Orca runs under Xvfb, where Arrow Down, Enter and Backspace are echoed by Orca but stay outside the page, so its job covers the announcements that need no such key. A red Orca job is written to the job summary and opens no issue.
+
+Projects per OS (`playwright.assistive.config.ts`): VoiceOver with WebKit and Chromium, NVDA with Chromium and Firefox, Orca with Firefox. Guidepup runs them serially and headed. The workflow `.github/workflows/assistive.yml` runs NVDA on `windows-2025`, Orca on `ubuntu-26.04` and VoiceOver on `macos-26` every night and on demand, not on pull requests. It is not part of the required `gate`, and a nightly run in which NVDA fails opens an issue or comments on the open one. It sets the machine up with `guidepup setup --ci`, runs Orca under `xvfb-run dbus-run-session` with openbox, uploads the phrase logs and pins every action by commit SHA.
 
 On a Mac, VoiceOver needs "Allow VoiceOver to be controlled with AppleScript" (VoiceOver Utility, General) and Accessibility permission for the terminal that runs the tests. `npx @guidepup/setup setup` can do this in one step.
 

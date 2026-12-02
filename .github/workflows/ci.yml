@@ -1,9 +1,16 @@
 name: ci
 
+# Pull requests into any branch run the gate. The ruleset for main requires the `gate` job, so
+# nothing reaches main without it. The run on main after a merge keeps the caches warm and shows
+# the state of the branch.
 on:
   pull_request:
   push:
     branches: [main]
+  # A merge queue tests the merged result before it lands. GitHub offers the queue for
+  # repositories of organizations only, the trigger is here so that nothing else has to change
+  # when the repository moves to one.
+  merge_group:
 
 permissions: {}
 

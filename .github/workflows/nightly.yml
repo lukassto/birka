@@ -1,17 +1,18 @@
 name: nightly
 
-# The property tests with a new random seed and many more generated cases than the gate runs.
-# The gate uses one fixed seed, so a pull request gets the same result for the same code. This
-# job is where new inputs are found: a red night opens an issue with the seed that repeats it.
+# The property tests with a new random seed and many more generated cases than a pull request
+# can afford. Not part of the gate: a pull request runs 100 cases per property with the fixed seed
+# of tests/support/property-settings.ts, so it gets the same result for the same code. This job
+# is where new inputs are found. A red night opens an issue with the seed, so the case can be
+# repeated on any machine.
 on:
   schedule:
     - cron: "23 2 * * *"
   workflow_dispatch:
     inputs:
       seed:
-        description: Seed to repeat, or "random" for a new one.
+        description: Seed to repeat. Empty picks a random one.
         required: false
-        default: random
         type: string
       runs:
         description: Generated cases per property.
@@ -28,7 +29,7 @@ jobs:
     permissions:
       contents: read
     outputs:
-      seed: ${{ steps.test.outputs.property-seed }}
+      seed: ${{ steps.seed.outputs.seed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -39,34 +40,39 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # tests/global-setup.ts prints the seed and writes it to the outputs of this step.
-      - name: Property tests, random seed, high run count
-        id: test
+      # RANDOM has 15 bits: two of them give a positive 31 bit seed.
+      - name: Pick the seed
+        id: seed
         env:
-          FC_SEED: ${{ inputs.seed || 'random' }}
+          GIVEN: ${{ inputs.seed }}
+        run: echo "seed=${GIVEN:-$(( (RANDOM << 16) | RANDOM ))}" >> "$GITHUB_OUTPUT"
+      - name: Property tests with a high run count
+        env:
+          FC_SEED: ${{ steps.seed.outputs.seed }}
           FC_NUM_RUNS: ${{ inputs.runs || '50000' }}
         run: pnpm exec vitest run
 
-  # A run started by hand reports to the person who started it, not to an issue.
+  # One open issue at a time: a second red night adds a comment to it.
   report:
     needs: property
     if: failure() && github.event_name == 'schedule'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
     permissions:
-      contents: read
       issues: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          sparse-checkout: scripts/ci
       - name: Open or update the issue
         env:
           GH_TOKEN: ${{ github.token }}
           SEED: ${{ needs.property.outputs.seed }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TITLE: Nightly property tests failed
         run: |
-          scripts/ci/open-issue.sh "Nightly property tests failed" "The nightly property tests failed on \`$GITHUB_SHA\`: $RUN_URL
+          body="The nightly property tests failed: $RUN_URL
 
-          Repeat it locally with \`FC_SEED=${SEED:-unknown} FC_NUM_RUNS=50000 pnpm test\`. The log of the run prints the counterexample and its path. The fix comes with the counterexample as a plain unit test."
+          Repeat it locally with \`FC_SEED=${SEED:-unknown} FC_NUM_RUNS=50000 pnpm test\`. The log of the run prints the counterexample and its path."
+          existing="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number // empty')"
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$body"
+          fi

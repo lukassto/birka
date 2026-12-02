@@ -1,6 +1,7 @@
 import type { KeyExtension } from './keymap';
 import type { Enhancer, Reducer, Result, TagsState } from './state';
 import { result } from './state';
+import { sameTags } from './tags';
 import type { Tag } from './types';
 import type { FeatureMessages } from './messages';
 
@@ -8,11 +9,18 @@ const ids = (tags: readonly Tag[]): Set<string> => new Set(tags.map((t) => t.id)
 
 function travel(state: TagsState, direction: 'undo' | 'redo', limit: number): Result {
   const history = state.history ?? { past: [], future: [] };
-  const from = direction === 'undo' ? history.past : history.future;
+  const stack = direction === 'undo' ? history.past : history.future;
+  // A snapshot of the tags that are shown is no step. A `stateReducer` that answers an undo
+  // with other tags leaves such snapshots behind, and going to one would report a change of nothing.
+  const from = stack.slice(0, stack.findLastIndex((tags) => !sameTags(tags, state.tags)) + 1);
   const target = from.at(-1);
   if (!target) {
     const key = direction === 'undo' ? 'nothingToUndo' : 'nothingToRedo';
-    return result(state, [{ type: 'announce', ref: { key, params: {} } }]);
+    const emptied =
+      direction === 'undo' ? { ...history, past: from } : { ...history, future: from };
+    return result(from.length === stack.length ? state : { ...state, history: emptied }, [
+      { type: 'announce', ref: { key, params: {} } },
+    ]);
   }
   const rest = from.slice(0, -1);
   const other = [...(direction === 'undo' ? history.future : history.past), state.tags].slice(

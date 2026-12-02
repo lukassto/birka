@@ -31,9 +31,9 @@ import Shortcut from '../Shortcut.astro';
     <div class="hero-card">
       <HeroDemo client:load />
       <p class="hero-hints">
-        <span><Kbd name="ArrowDown" /><Kbd name="Enter" /> pick</span>
-        <span><Shortcut keys={['Mod', 'V']} /> paste a list</span>
-        <span><Kbd name="Backspace" /><Kbd name="Backspace" /> remove</span>
+        <span><span class="hero-keys"><Kbd name="ArrowDown" /><Kbd name="Enter" /></span> pick</span>
+        <span><span class="hero-keys"><Shortcut keys={['Mod', 'V']} /></span> paste a list</span>
+        <span><span class="hero-keys"><Kbd name="Backspace" /><Kbd name="Backspace" /></span> remove</span>
       </p>
     </div>
   </div>
@@ -53,10 +53,14 @@ import Shortcut from '../Shortcut.astro';
 </section>
 
 <style>
+  /* Nothing here may be placed by the height of something that comes later in the markup: a
+     browser can paint while the card is only half parsed, and a centered card or a glow with a
+     percentage offset would then move as the rest arrives (a layout shift). So both columns start
+     at the top, and the offsets are fixed lengths. */
   .hero {
     display: grid;
     grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
-    align-items: center;
+    align-items: start;
     gap: clamp(2rem, 5vw, 4.5rem);
     padding-block: clamp(2.5rem, 7vw, 5.5rem) clamp(2.5rem, 6vw, 4.5rem);
   }
@@ -96,14 +100,16 @@ import Shortcut from '../Shortcut.astro';
     gap: var(--space-2);
   }
 
+  /* The offset puts the card where centering it against the copy did on a wide screen. */
   .hero-stage {
     position: relative;
     min-width: 0;
+    margin-block-start: 1.25rem;
   }
 
   .hero-glow {
     position: absolute;
-    inset: -12% -8% -6%;
+    inset: -3rem -8% -6%;
     background: radial-gradient(60% 55% at 50% 38%, var(--glow), transparent 70%);
     pointer-events: none;
   }
@@ -164,8 +170,9 @@ import Shortcut from '../Shortcut.astro';
     white-space: nowrap;
   }
 
-  .hero-hints :global(.kbd:last-of-type),
-  .hero-hints :global(.shortcut) {
+  /* The keys of a hint have their own box: a margin on the last key would move from key to key
+     while the markup arrives. */
+  .hero-hints .hero-keys {
     margin-inline-end: 0.25rem;
   }
 
@@ -176,11 +183,14 @@ import Shortcut from '../Shortcut.astro';
     border-block: 1px solid var(--border-subtle);
   }
 
+  /* The value sits above its label, but follows it in the markup. Its row has a fixed height, so
+     a label that is painted before its value arrives is already in its final place. */
   .facts div {
-    display: flex;
-    flex-direction: column-reverse;
-    justify-content: flex-end;
-    gap: 0.375rem;
+    --value-leading: 1.7;
+    display: grid;
+    grid-template-rows: calc(var(--text-xl) * var(--value-leading)) auto;
+    align-content: start;
+    row-gap: 0.375rem;
     padding: var(--space-5) var(--space-5) var(--space-5) 0;
   }
 
@@ -190,7 +200,9 @@ import Shortcut from '../Shortcut.astro';
   }
 
   .facts dd {
+    grid-row: 1;
     margin: 0;
+    line-height: var(--value-leading);
     font-family: var(--font-mono);
     font-size: var(--text-xl);
     font-weight: 500;
@@ -199,6 +211,7 @@ import Shortcut from '../Shortcut.astro';
   }
 
   .facts dt {
+    grid-row: 2;
     font-size: var(--text-sm);
     line-height: 1.45;
     color: var(--text-tertiary);
@@ -208,6 +221,10 @@ import Shortcut from '../Shortcut.astro';
   @media (max-width: 60rem) {
     .hero {
       grid-template-columns: minmax(0, 1fr);
+    }
+
+    .hero-stage {
+      margin-block-start: 0;
     }
 
     .facts dl {

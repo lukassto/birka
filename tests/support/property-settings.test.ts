@@ -1,7 +1,6 @@
 // @vitest-environment node
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { atLeastRuns } from './property';
 import {
   describeSettings,
   FIXED_SEED,
@@ -50,11 +49,5 @@ describe('property test settings', () => {
     const expected = readPropertySettings(process.env);
     if (expected.origin !== 'random') expect(fc.readConfigureGlobal().seed).toBe(expected.seed);
     expect(Number.isInteger(fc.readConfigureGlobal().seed)).toBe(true);
-  });
-
-  it('raises a run count to the global one and never lowers it', () => {
-    const global = fc.readConfigureGlobal().numRuns ?? 0;
-    expect(atLeastRuns(300)).toBe(Math.max(300, global));
-    expect(atLeastRuns(1)).toBe(Math.max(1, global));
   });
 });

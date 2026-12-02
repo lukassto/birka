@@ -52,6 +52,11 @@ export function toTags(inputs: readonly TagLike[]): Tag[] {
   });
 }
 
+/** The same tag objects in the same order: nothing a host could see has changed. */
+export function sameTags(a: readonly Tag[], b: readonly Tag[]): boolean {
+  return a.length === b.length && a.every((tag, i) => tag === b[i]);
+}
+
 export function tagValue(tag: Tag): string {
   return tag.value ?? tag.label;
 }

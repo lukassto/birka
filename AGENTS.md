@@ -38,17 +38,33 @@ Dependencies point down only: `ui` imports `react`, `react` imports `core`, `cor
 
 ## Workflow
 
-- `pnpm check`: lint, format, typecheck, type coverage, tests with coverage, build, directives, publint, attw, size, knip and the pack check. It must pass before a commit.
+- `pnpm check`: lint, format, typecheck, type coverage, tests with coverage, build, directives, publint, attw, size, knip and the pack check. It must pass before a commit. The first lines of a test run print the seed of the property tests.
 - `pnpm check:all`: `check` plus lint, typecheck and knip of the website. Run it after a change under `demo/`. It works in a fresh clone: `pnpm demo:prepare` (part of it, and of `lint:demo` and `typecheck:demo`) builds the packed library and the generated types the website is checked against.
 - `pnpm demo:build`, then `pnpm e2e`: all specs in Chromium, Firefox and WebKit, one attempt each. `pnpm e2e:ime`, `pnpm e2e:touch` (four devices in three engines) and `pnpm e2e:assistive` (real screen readers) run the special suites.
 - `pnpm e2e:perf`: the frame time specs, one worker. Not part of `pnpm e2e` or of the gate: the `perf` workflow runs them on `main` and every night.
 - `pnpm flake:report <dir>`: counts, per test and browser, in how many JSON reports of repeated runs a test failed. The `flake census` workflow makes such reports for one commit. Use it before you call a test flaky, and name the count.
 - `pnpm mutation`: Stryker on the core. Slow, run it for changes to the reducer or the pipeline.
 - Single steps: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm size`, `pnpm knip`, `pnpm pack:check`.
-- Hooks, once per clone: `uvx pre-commit install --hook-type pre-commit --hook-type commit-msg` (or `prek install`).
-- One branch per change, merged by squash through a pull request. The PR title is the commit message.
+- `pnpm preflight`: the CI `check` and `docs` jobs in a clean checkout, under a minute. `pnpm preflight --full` adds React 18, the end-to-end tests in the Linux container of CI and 5,000 runs per property. The steps come from `.github/workflows/ci.yml`. See "Preflight" in `CONTRIBUTING.md`.
+- `pnpm check:docs`: the `docs` job of CI in the working tree, in one command (dashes, Vale, typos, lychee). Run it after a change to prose, and to a string or a comment that the spell check reads. `pnpm check` does not include it, `pnpm preflight` does.
+- Hooks, once per clone: `pnpm install` installs them, `pnpm hooks:install` does it by hand (`uvx pre-commit install --hook-type pre-commit --hook-type commit-msg --hook-type pre-push`, or `prek install`). Check that `.git/hooks/pre-commit` exists before the first commit. The pre-push hook runs `pnpm preflight`. Never skip a hook with `--no-verify`.
+- Property tests (fast-check) use one fixed seed in `pnpm test`, in the preflight and in the gate, so a red property on a pull request comes from the change. The `nightly` workflow draws a new seed and opens an issue when it finds a counterexample: repeat it with the printed seed, fix the cause, and add the counterexample to `examples` or as a test of its own. `FC_SEED=random FC_NUM_RUNS=20000 pnpm exec vitest run tests/core` hunts for new ones.
 - pnpm only, with the committed lockfile. Do not add npm or yarn lockfiles.
 - Never commit secrets. gitleaks runs in pre-commit and CI.
+
+## Branches and pull requests
+
+`main` is the only long-lived branch. It holds one commit per change and one commit per release.
+
+- Never push to `main` or to any other protected branch. A ruleset rejects it, and a rejected push is not retried in another way.
+- One branch per change, cut from the current `main` and named `<type>/<topic>`, for example `fix/paste-tabs`. One change is one thing a user or maintainer would name in the changelog.
+- One pull request per branch, into `main`. Its title is a Conventional Commit and becomes the one commit on `main`, so write it for the changelog. Commits inside the branch are squashed and can be small.
+- Squash is the only merge method. No merge commits, no rebase merges, no force pushes to shared branches.
+- Run `pnpm preflight` before you open a pull request, and `pnpm preflight --full` when the change touches `src/`, `demo/` or `e2e/`. Put the summary lines of the run into the pull request. A red or skipped step is reported, not hidden.
+- If `main` moved, update the branch from `main` and run the preflight again. The ruleset only merges a branch that is up to date and has a green `gate`.
+- A red check on a pull request is fixed in that pull request, with a new commit. Do not re-run a job to get a pass. A test that fails without a cause in the diff is counted with the `flake census` workflow before anyone calls it flaky.
+- Hand the pull request over. Agents do not merge, do not turn on auto-merge, do not approve and do not change repository settings or rulesets. The maintainer merges.
+- A release is the pull request that release-please keeps open. Only the maintainer merges it.
 
 ## Do not
 

@@ -194,7 +194,7 @@ A move is one change: `onChange` receives the new order with `detail.reason` `"r
 
 ### How does undo work?
 
-Every committed change is one history step: an add, a paste (one step for the whole batch), a removal, an edit, a clear and a reorder. Undo and redo call `onChange` with `detail.reason` `"undo"` or `"redo"`, and `added` and `removed` describe the difference. They are announced ("Undone. 2 tags.", "Nothing to undo.") and focus returns to the input.
+Every committed change is one history step: an add, a paste (one step for the whole batch), a removal, an edit, a clear and a reorder. Undo and redo call `onChange` with `detail.reason` `"undo"` or `"redo"`, and `added` and `removed` describe the difference. They are announced ("Undone. 2 tags.", "Nothing to undo.") and focus returns to the input. A step that leads to the tags that are already shown is skipped, so `onChange` fires only when the tags change. Such steps arise when a `stateReducer` answers an undo or a redo with other tags.
 
 While the input holds a draft, Ctrl or Cmd+Z stays with the text field, so typing keeps its native undo. A form reset clears the history. History tracks the changes made through the component. In controlled mode the parent applies the result of an undo like any other `onChange`. Undo never takes back a change the owner of a controlled `value` made: such a change clears the history.
 

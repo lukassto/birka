@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unnecessary-condition -- the init script runs in a page where globals may be missing */
 import { test, type Page } from '@playwright/test';
-import { FLOWS, type Reader } from './flows';
+import { FLOWS } from './flows';
+import type { Reader } from './speech';
 
 // The screen reader flows (flows.ts) run against a stand-in reader that "speaks" what any screen
 // reader is handed by the browser: the focused element's name and role, the live region text, and
@@ -64,6 +65,7 @@ function liveRegionReader(page: Page): Reader {
     spokenPhraseLog: () => page.evaluate(() => [...(window.__spoken ?? [])]),
     clearSpokenPhraseLog: () => page.evaluate(() => void (window.__spoken = window.__spoken ?? []).splice(0)),
     navigateToWebContent: () => Promise.resolve(),
+    capture: (action) => action(),
   };
 }
 
