@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.1](https://github.com/lukassto/birka/compare/v0.1.0...v0.1.1) (2026-12-02)
+
+
+### Bug fixes
+
+* keep the home page layout shift at zero on the CI runner ([#7](https://github.com/lukassto/birka/issues/7)) ([4a2b2e3](https://github.com/lukassto/birka/commit/4a2b2e357293947150ab55fb7a371feb6b4b5751))
+* report no change for an undo onto the tags that are shown ([#4](https://github.com/lukassto/birka/issues/4)) ([482816a](https://github.com/lukassto/birka/commit/482816a447746051c08ee501462731cd4ea8e5f9))
+* write a new announcement at once instead of on the next frame ([#10](https://github.com/lukassto/birka/issues/10)) ([72967fd](https://github.com/lukassto/birka/commit/72967fd3432670d08e1213a605a72472dc02a43e))
+
+
+### Performance
+
+* scan long suggestion lists without a lookup and objects per label ([606df49](https://github.com/lukassto/birka/commit/606df49cda4a21cf97b7f7bdc7fe36a585c69cc1))
+
 ## 0.1.0 (2026-12-02)
 
 
