@@ -1,0 +1,91 @@
+---
+import { Code } from '@astrojs/starlight/components';
+import { href } from '../../config/site.ts';
+import { LAYERS, LINKS, QUICK_START } from '../../data/landing.ts';
+import Section from './Section.astro';
+---
+
+<Section
+  id="layers"
+  eyebrow="Architecture"
+  title="Use the component, the hook or only the logic."
+  lead="Three entry points, each built on the one below. Start with the component and drop down a layer when you need your own markup."
+  layout="split"
+>
+  <a slot="aside" class="text-link" href={href(LINKS.api)}>API reference</a>
+  <div class="layers">
+    <ol>
+      {
+        LAYERS.map((layer) => (
+          <li>
+            <div>
+              <h3>{layer.title}</h3>
+              <p>{layer.text}</p>
+            </div>
+            <code>{layer.entry}</code>
+          </li>
+        ))
+      }
+    </ol>
+    <div class="quick">
+      <Code code={QUICK_START} lang="tsx" title="Skills.tsx" />
+    </div>
+  </div>
+</Section>
+
+<style>
+  .layers {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+  }
+
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-5);
+    padding-block: var(--space-4);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  h3 {
+    margin: 0 0 0.25rem;
+    font-size: var(--text-md);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--text-primary);
+  }
+
+  p {
+    margin: 0;
+    font-size: var(--text-base);
+    line-height: 1.55;
+    color: var(--text-secondary);
+  }
+
+  li > code {
+    flex: none;
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    color: var(--accent-text);
+  }
+
+  .quick :global(.expressive-code) {
+    margin: 0;
+  }
+
+  @media (max-width: 40rem) {
+    li {
+      flex-direction: column-reverse;
+      gap: var(--space-2);
+    }
+  }
+</style>

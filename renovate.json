@@ -1,0 +1,37 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:best-practices", "helpers:pinGitHubActionDigests"],
+  "minimumReleaseAge": "7 days",
+  "semanticCommits": "enabled",
+  "lockFileMaintenance": { "enabled": true, "schedule": ["before 6am on monday"] },
+  "pre-commit": { "enabled": true },
+  "packageRules": [
+    {
+      "description": "typescript-eslint does not support TypeScript 7 yet. Remove this rule when it does.",
+      "matchPackageNames": ["typescript"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "The peer ranges for React are a compatibility promise, changed by hand.",
+      "matchDepTypes": ["peerDependencies"],
+      "enabled": false
+    },
+    {
+      "description": "One pull request for routine development dependency updates.",
+      "matchDepTypes": ["devDependencies"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "excludePackageNames": ["typescript", "react", "react-dom", "@types/react", "@types/react-dom"],
+      "groupName": "dev dependencies"
+    },
+    {
+      "description": "React and its types move together.",
+      "matchPackageNames": ["react", "react-dom", "@types/react", "@types/react-dom"],
+      "groupName": "react"
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "groupName": "github actions"
+    }
+  ]
+}

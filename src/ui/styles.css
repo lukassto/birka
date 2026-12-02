@@ -1,0 +1,850 @@
+/*
+ * Optional stylesheet for <TagsInput>.
+ *
+ * Theming: set any --ti-* custom property on the component, on an ancestor or on :root. The
+ * component reads them with built-in fallbacks and never redeclares them, so ancestors win.
+ * Dark mode uses light-dark(): the page decides with color-scheme, or with data-theme="dark" |
+ * "light" on an ancestor. The stylesheet never sets color-scheme on the component itself.
+ */
+[data-ti-portal],
+[data-ti-root] {
+  --_bg: var(--ti-bg, light-dark(oklch(1 0 0), oklch(0.2 0.007 286)));
+  --_fg: var(--ti-fg, light-dark(oklch(0.21 0.007 286), oklch(0.95 0.007 286)));
+  --_muted: var(--ti-muted, light-dark(oklch(0.53 0.007 286), oklch(0.7 0.007 286)));
+  --_border: var(--ti-border, light-dark(oklch(0.87 0.007 286), oklch(0.36 0.007 286)));
+  --_border-hover: var(--ti-border-hover, light-dark(oklch(0.78 0.007 286), oklch(0.46 0.007 286)));
+  --_accent: var(--ti-accent, light-dark(oklch(0.51 0.23 277), oklch(0.78 0.112 277)));
+  --_focus: var(--ti-focus-ring, light-dark(oklch(0.585 0.2 277), oklch(0.7 0.15 277)));
+  --_shadow: var(--ti-shadow, 0 1px 2px oklch(0 0 0 / 0.05));
+  --_chip-bg: var(--ti-chip-bg, light-dark(oklch(0.953 0.007 286), oklch(0.275 0.007 286)));
+  --_chip-fg: var(--ti-chip-fg, light-dark(oklch(0.27 0.007 286), oklch(0.92 0.007 286)));
+  --_popup-bg: var(--ti-popup-bg, light-dark(oklch(1 0 0), oklch(0.268 0.007 286)));
+  --_popup-border: var(--ti-popup-border, light-dark(oklch(0 0 0 / 0.1), oklch(1 0 0 / 0.1)));
+  --_popup-shadow: var(
+    --ti-popup-shadow,
+    0 1px 2px light-dark(oklch(0 0 0 / 0.06), oklch(0 0 0 / 0.3)),
+    0 8px 24px -4px light-dark(oklch(0 0 0 / 0.12), oklch(0 0 0 / 0.5))
+  );
+  --_invalid: var(--ti-invalid, light-dark(oklch(0.53 0.2 27), oklch(0.72 0.17 22)));
+  --_disabled-bg: var(--ti-disabled-bg, light-dark(oklch(0.968 0.007 286), oklch(0.165 0.007 286)));
+  --_chip-hover-bg: var(
+    --ti-chip-hover-bg,
+    light-dark(oklch(0.92 0.007 286), oklch(0.32 0.007 286))
+  );
+  --_chip-selected-fg: var(
+    --ti-chip-selected-fg,
+    light-dark(oklch(0.4 0.19 277), oklch(0.9 0.049 277))
+  );
+  --_chip-selected-bg: var(
+    --ti-chip-selected-bg,
+    light-dark(oklch(0.93 0.033 274), oklch(0.31 0.085 277))
+  );
+  --_chip-invalid-bg: var(
+    --ti-chip-invalid-bg,
+    light-dark(oklch(0.96 0.02 20), oklch(0.26 0.07 22))
+  );
+  --_option-active-bg: var(
+    --ti-option-active-bg,
+    light-dark(oklch(0.963 0.007 286), oklch(0.315 0.007 286))
+  );
+  --_radius: var(--ti-radius, 10px);
+  --_chip-radius: var(--ti-chip-radius, calc(var(--_radius) - 4px));
+  --_gap: var(--ti-gap, 4px);
+  --_chip-h: var(--ti-chip-height, 26px);
+  --_option-h: var(--ti-option-height, 36px);
+  --_target: var(--ti-target, 20px);
+  --_hit: var(--ti-hit, 24px);
+  --_ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --_check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='m3.5 8.5 3 3 6-7'/%3E%3C/svg%3E");
+  --_alert: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='6.25'/%3E%3Cpath d='M8 5v3.5M8 11h.01'/%3E%3C/svg%3E");
+
+  position: relative;
+  color: var(--_fg);
+  /* Longhands: `inherit` inside the `font` shorthand would make the whole declaration invalid. */
+  font-family: var(--ti-font, inherit);
+  font-size: var(--ti-font-size, 0.875rem);
+  line-height: 1.43;
+}
+
+/*
+ * Browsers without light-dark(): the same colours as plain values, light by default and dark
+ * with the system preference. A forced theme (color-scheme, data-theme) needs light-dark().
+ */
+@supports not (color: light-dark(#000, #fff)) {
+  [data-ti-portal],
+  [data-ti-root] {
+    --_bg: var(--ti-bg, oklch(1 0 0));
+    --_fg: var(--ti-fg, oklch(0.21 0.007 286));
+    --_muted: var(--ti-muted, oklch(0.53 0.007 286));
+    --_border: var(--ti-border, oklch(0.87 0.007 286));
+    --_border-hover: var(--ti-border-hover, oklch(0.78 0.007 286));
+    --_accent: var(--ti-accent, oklch(0.51 0.23 277));
+    --_focus: var(--ti-focus-ring, oklch(0.585 0.2 277));
+    --_chip-bg: var(--ti-chip-bg, oklch(0.953 0.007 286));
+    --_chip-fg: var(--ti-chip-fg, oklch(0.27 0.007 286));
+    --_popup-bg: var(--ti-popup-bg, oklch(1 0 0));
+    --_popup-border: var(--ti-popup-border, oklch(0 0 0 / 0.1));
+    --_popup-shadow: var(
+      --ti-popup-shadow,
+      0 1px 2px oklch(0 0 0 / 0.06),
+      0 8px 24px -4px oklch(0 0 0 / 0.12)
+    );
+    --_invalid: var(--ti-invalid, oklch(0.53 0.2 27));
+    --_disabled-bg: var(--ti-disabled-bg, oklch(0.968 0.007 286));
+    --_chip-hover-bg: var(--ti-chip-hover-bg, oklch(0.92 0.007 286));
+    --_chip-selected-fg: var(--ti-chip-selected-fg, oklch(0.4 0.19 277));
+    --_chip-selected-bg: var(--ti-chip-selected-bg, oklch(0.93 0.033 274));
+    --_chip-invalid-bg: var(--ti-chip-invalid-bg, oklch(0.96 0.02 20));
+    --_option-active-bg: var(--ti-option-active-bg, oklch(0.963 0.007 286));
+  }
+
+  @media (prefers-color-scheme: dark) {
+    [data-ti-portal],
+    [data-ti-root] {
+      --_bg: var(--ti-bg, oklch(0.2 0.007 286));
+      --_fg: var(--ti-fg, oklch(0.95 0.007 286));
+      --_muted: var(--ti-muted, oklch(0.7 0.007 286));
+      --_border: var(--ti-border, oklch(0.36 0.007 286));
+      --_border-hover: var(--ti-border-hover, oklch(0.46 0.007 286));
+      --_accent: var(--ti-accent, oklch(0.78 0.112 277));
+      --_focus: var(--ti-focus-ring, oklch(0.7 0.15 277));
+      --_chip-bg: var(--ti-chip-bg, oklch(0.275 0.007 286));
+      --_chip-fg: var(--ti-chip-fg, oklch(0.92 0.007 286));
+      --_popup-bg: var(--ti-popup-bg, oklch(0.268 0.007 286));
+      --_popup-border: var(--ti-popup-border, oklch(1 0 0 / 0.1));
+      --_popup-shadow: var(
+        --ti-popup-shadow,
+        0 1px 2px oklch(0 0 0 / 0.3),
+        0 8px 24px -4px oklch(0 0 0 / 0.5)
+      );
+      --_invalid: var(--ti-invalid, oklch(0.72 0.17 22));
+      --_disabled-bg: var(--ti-disabled-bg, oklch(0.165 0.007 286));
+      --_chip-hover-bg: var(--ti-chip-hover-bg, oklch(0.32 0.007 286));
+      --_chip-selected-fg: var(--ti-chip-selected-fg, oklch(0.9 0.049 277));
+      --_chip-selected-bg: var(--ti-chip-selected-bg, oklch(0.31 0.085 277));
+      --_chip-invalid-bg: var(--ti-chip-invalid-bg, oklch(0.26 0.07 22));
+      --_option-active-bg: var(--ti-option-active-bg, oklch(0.315 0.007 286));
+    }
+  }
+}
+
+/* Forcing a theme with an attribute on an ancestor or on the component. */
+[data-theme='dark'] [data-ti-root],
+[data-ti-root][data-theme='dark'] {
+  color-scheme: dark;
+}
+
+[data-theme='light'] [data-ti-root],
+[data-ti-root][data-theme='light'] {
+  color-scheme: light;
+}
+
+/* Touch: 44px rows and hit areas, 16px text so iOS does not zoom in. */
+@media (pointer: coarse) {
+  [data-ti-portal],
+  [data-ti-root] {
+    --_target: var(--ti-target, 32px);
+    --_hit: var(--ti-hit, 44px);
+    --_chip-h: var(--ti-chip-height, 32px);
+    --_option-h: var(--ti-option-height, 44px);
+
+    font-size: var(--ti-font-size, 1rem);
+  }
+}
+
+[data-ti-label] {
+  display: block;
+  margin-block-end: 6px;
+  font-size: 0.93em;
+  font-weight: 500;
+}
+
+[data-ti-box] {
+  position: relative;
+  anchor-scope: --ti-field;
+}
+
+[data-ti-field] {
+  anchor-name: --ti-field;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--_gap);
+  min-height: var(--ti-field-height, 40px);
+  padding: var(--ti-field-padding, 6px);
+  color: var(--_fg);
+  background: var(--_bg);
+  border: 1px solid var(--_border);
+  border-radius: var(--_radius);
+  box-shadow: var(--_shadow);
+  cursor: text;
+}
+
+[data-ti-field]:hover {
+  border-color: var(--_border-hover);
+}
+
+[data-ti-root][data-invalid] [data-ti-field] {
+  --_focus: var(--_invalid);
+
+  border-color: var(--_invalid);
+}
+
+/*
+ * The only focus indicator: a soft ring on the field. The inputs never draw their own, and the
+ * root in the selectors keeps a page-wide :focus-visible rule from adding a second one.
+ */
+[data-ti-root] [data-ti-field]:focus-within {
+  border-color: var(--_focus);
+  box-shadow:
+    var(--_shadow),
+    0 0 0 var(--ti-focus-ring-width, 3px)
+      color-mix(in oklab, var(--_focus) var(--ti-focus-ring-alpha, 24%), transparent);
+}
+
+[data-ti-root][data-readonly] [data-ti-field] {
+  background: var(--_disabled-bg);
+  cursor: default;
+}
+
+/* Flat while idle. With focus it shows the ring like any other field. */
+[data-ti-root][data-readonly] [data-ti-field]:not(:focus-within) {
+  box-shadow: none;
+}
+
+[data-ti-root][data-disabled] [data-ti-field] {
+  color: var(--ti-disabled-fg, var(--_muted));
+  background: var(--_disabled-bg);
+  border-color: var(--_border);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+[data-ti-tags] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--_gap);
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-tag],
+[data-pending] {
+  box-sizing: border-box;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--_chip-h);
+  padding-inline: 8px;
+  color: var(--_chip-fg);
+  font-size: var(--ti-chip-font-size, 0.93em);
+  font-weight: 500;
+  line-height: 1.2;
+  background: var(--_chip-bg);
+  border: 1px solid var(--ti-chip-border, transparent);
+  border-radius: var(--_chip-radius);
+  -webkit-touch-callout: none;
+}
+
+[data-tag]:hover {
+  background: var(--_chip-hover-bg);
+}
+
+[data-tag]:focus-visible,
+[data-option]:focus-visible {
+  outline: 2px solid var(--_focus);
+  outline-offset: 0;
+}
+
+[data-tag][data-selected] {
+  color: var(--_chip-selected-fg);
+  background: var(--_chip-selected-bg);
+  border-color: var(
+    --ti-chip-selected-border,
+    color-mix(in oklab, var(--_accent) 30%, transparent)
+  );
+}
+
+[data-tag][data-flash] {
+  background: var(--_chip-invalid-bg);
+  border-color: color-mix(in oklab, var(--_invalid) 40%, transparent);
+}
+
+[data-tag][data-editing] {
+  background: var(--_bg);
+  border-color: var(--_focus);
+}
+
+[data-tag][aria-disabled='true'] {
+  color: var(--ti-disabled-chip-fg, var(--_muted));
+  background: var(--ti-disabled-chip-bg, var(--_chip-bg));
+}
+
+[data-tag] > [data-ti-icon] {
+  margin-inline: -3px 4px;
+}
+
+[data-ti-tag-label] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-ti-remove],
+[data-ti-move] {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--_target);
+  height: var(--_target);
+  margin-block: -1px;
+  padding: 0;
+  color: color-mix(in oklab, currentcolor 60%, transparent);
+  background: none;
+  border: 0;
+  border-radius: calc(var(--_chip-radius) - 2px);
+  cursor: pointer;
+}
+
+[data-ti-remove] {
+  margin-inline: -1px -6px;
+}
+
+[data-ti-move='earlier'] {
+  margin-inline-start: -6px;
+}
+
+[data-ti-move]:dir(rtl) > svg {
+  scale: -1 1;
+}
+
+/* Larger hit area without growing the visible button. */
+[data-ti-remove]::after,
+[data-ti-move]::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc((var(--_target) - var(--_hit)) / 2));
+}
+
+[data-ti-remove]:hover,
+[data-ti-move]:hover {
+  color: inherit;
+  background: color-mix(in oklab, currentcolor 10%, transparent);
+}
+
+[data-ti-remove]:active,
+[data-ti-move]:active {
+  background: color-mix(in oklab, currentcolor 18%, transparent);
+}
+
+/* A tag that cannot be removed shows no button: disabled, read-only, or a locked tag. */
+[data-ti-remove][aria-disabled='true'] {
+  display: none;
+}
+
+[data-ti-move][aria-disabled='true'] {
+  opacity: 0.35;
+}
+
+[data-ti-root] [data-ti-input],
+[data-ti-root] [data-ti-edit] {
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+  caret-color: var(--_focus);
+  background: none;
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+  appearance: none;
+}
+
+[data-ti-root] [data-ti-edit] {
+  field-sizing: content;
+  min-width: 2ch;
+  padding: 0;
+}
+
+[data-ti-root] [data-ti-input] {
+  flex: 1 1 8ch;
+  min-height: var(--_chip-h);
+  padding: 0 6px;
+}
+
+[data-ti-input]::placeholder {
+  color: var(--_muted);
+  opacity: 1;
+}
+
+/* At the tag limit the input stays focusable (Backspace still works) but takes no room. */
+[data-ti-root][data-max-reached] [data-ti-input] {
+  flex: 0 0 1px;
+  width: 1px;
+  padding: 0;
+  opacity: 0;
+}
+
+[data-ti-limit] {
+  flex: 1 1 auto;
+  padding-inline: 6px;
+  color: var(--_muted);
+  font-size: 0.86em;
+}
+
+/*
+ * The popup frames the list and the status row. The listbox inside it is what scrolls: it is
+ * the element the combobox controls, so keyboard and assistive technology reach every option.
+ */
+[data-ti-popup] {
+  box-sizing: border-box;
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% + 4px);
+  z-index: var(--ti-z, 20);
+  display: flex;
+  flex-direction: column;
+  max-height: var(--ti-popup-max-height, 16rem);
+  padding: 4px;
+  overflow: hidden;
+  color: var(--_fg);
+  background: var(--_popup-bg) padding-box;
+  border: 1px solid var(--_popup-border);
+  border-radius: var(--_radius);
+  box-shadow: var(--_popup-shadow);
+}
+
+/*
+ * Anchor positioning: the popup is fixed so its position area spans the viewport. It opens below
+ * the field and flips above only when it does not fit there.
+ */
+@supports (anchor-scope: --a) and (position-area: block-end) {
+  /* Physical insets against the field: a position area centres the popup on the anchor, which
+     Firefox gets wrong in right-to-left text. `flip-block` swaps top for bottom when needed. */
+  [data-ti-popup] {
+    position: fixed;
+    position-anchor: --ti-field;
+    position-try-fallbacks: flip-block;
+    inset: anchor(bottom) auto auto anchor(left);
+    width: anchor-size(width);
+    margin-block: 4px;
+  }
+
+  /* A popup in the top layer or in a portal container is placed by script. It must take no part
+     in anchor positioning: WebKit reports its box one frame late while a try fallback is set,
+     and the script then puts it at twice its offset. */
+  [data-ti-popup][popover],
+  [data-ti-portal] [data-ti-popup] {
+    position-try-fallbacks: none;
+    inset: auto;
+    width: auto;
+  }
+}
+
+/* Top layer (portal): the browser's popover defaults must not centre or frame the popup. */
+[data-ti-popup][popover] {
+  margin-inline: 0;
+}
+
+[data-ti-listbox] {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--_border) transparent;
+  list-style: none;
+}
+
+/* Windowed list: the rows sit in an inner list whose padding stands for the rows not rendered. */
+[data-ti-window],
+[data-ti-virtual] {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-option],
+[data-ti-popup-status] {
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--_option-h);
+  padding: 6px 8px;
+  border-radius: var(--ti-option-radius, 6px);
+}
+
+[data-option] {
+  cursor: pointer;
+}
+
+[data-option][data-active] {
+  background: var(--_option-active-bg);
+}
+
+[data-option][data-selected] {
+  padding-inline-end: 32px;
+}
+
+[data-option][data-selected]::after,
+[data-ti-popup-status='error']::before,
+[data-ti-error]::before {
+  content: '';
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background: currentcolor;
+  mask: var(--_alert) center / contain no-repeat;
+}
+
+[data-option][data-selected]::after {
+  position: absolute;
+  inset-inline-end: 8px;
+  background: var(--_accent);
+  mask-image: var(--_check);
+}
+
+[data-option][aria-disabled='true'] {
+  color: var(--_muted);
+  cursor: not-allowed;
+}
+
+[data-ti-option-text] {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+[data-ti-option-label],
+[data-ti-description],
+[data-ti-group-label] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-ti-description] {
+  color: var(--_muted);
+  font-size: 0.86em;
+}
+
+/* The match is told by weight. A colour or a background is opt-in through the variables. */
+[data-match] {
+  color: var(--ti-mark-fg, inherit);
+  font-weight: var(--ti-mark-weight, 600);
+  background: var(--ti-mark-bg, none);
+}
+
+[data-ti-icon] {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--ti-icon-size, 1.25em);
+  block-size: var(--ti-icon-size, 1.25em);
+  overflow: hidden;
+  border-radius: var(--ti-icon-radius, 0);
+}
+
+[data-ti-icon] > img,
+[data-ti-icon] > svg {
+  max-inline-size: 100%;
+  max-block-size: 100%;
+}
+
+[data-ti-group],
+[data-ti-group-item] {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-ti-group-item] + [data-ti-group-item],
+[data-option] + [data-ti-group-item] {
+  margin-block-start: 4px;
+  padding-block-start: 4px;
+  border-block-start: 1px solid var(--ti-group-border, var(--_popup-border));
+}
+
+[data-ti-group-heading] {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 6px 8px 4px;
+  color: var(--ti-group-heading-fg, var(--_muted));
+  font-size: var(--ti-group-heading-size, 0.86em);
+  font-weight: 500;
+}
+
+[data-ti-group-count] {
+  flex: none;
+  font-weight: 400;
+}
+
+/*
+ * Windowed list: a pinned row is out of flow, so neither its group wrapper nor the separator
+ * of the group after it may take room.
+ */
+[data-ti-virtual] [data-ti-group-item]:has(> [data-ti-group] > [data-ti-pinned]),
+[data-ti-virtual]
+  [data-ti-group-item]:has(> [data-ti-group] > [data-ti-pinned])
+  + [data-ti-group-item],
+[data-ti-virtual] > [data-ti-pinned] + [data-ti-group-item] {
+  margin-block-start: 0;
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+
+[data-ti-popup-status] {
+  color: var(--_muted);
+}
+
+[data-ti-popup-status='empty'] {
+  justify-content: center;
+}
+
+[data-ti-popup-status='error'],
+[data-ti-error] {
+  color: var(--_invalid);
+}
+
+[data-ti-popup-status='loading']::before,
+[data-pending]::before {
+  content: '';
+  box-sizing: border-box;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid color-mix(in oklab, currentcolor 25%, transparent);
+  border-block-start-color: currentcolor;
+  border-radius: 50%;
+}
+
+[data-ti-popup-status][data-ti-custom]::before {
+  content: none;
+}
+
+[data-ti-error] {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-block-start: 6px;
+  font-size: 0.86em;
+}
+
+[data-ti-popup][hidden],
+[data-ti-listbox][hidden],
+[data-ti-popup-status][hidden],
+[data-ti-limit][hidden],
+[data-ti-error][hidden] {
+  display: none;
+}
+
+[data-ti-sr] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* birka/async-validate: a tag that is still being checked. */
+[data-pending] {
+  gap: 6px;
+  color: var(--_muted);
+  background: none;
+  border: 1px dashed var(--_border-hover);
+}
+
+[data-pending]::before {
+  width: 12px;
+  height: 12px;
+}
+
+[data-pending] > [data-ti-remove] {
+  margin-inline-start: -5px;
+}
+
+/* birka/reorder: the dragged tag is lifted, a bar in the focus colour marks where it lands. */
+[data-tag][data-reorderable] {
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+[data-tag][data-dragging] {
+  z-index: 1;
+  scale: 1.04;
+  background: var(--_popup-bg);
+  border-color: var(--_popup-border);
+  box-shadow: var(--_popup-shadow);
+  cursor: grabbing;
+}
+
+[data-tag][data-drop-target]::after {
+  content: '';
+  position: absolute;
+  inset-block: 1px;
+  inset-inline-start: calc(-2px - var(--_gap) / 2);
+  width: 2px;
+  background: var(--_focus);
+  border-radius: 1px;
+}
+
+/* Dragged from before the target: it lands after it. */
+[data-dragging] ~ [data-drop-target]::after {
+  inset-inline: auto calc(-2px - var(--_gap) / 2);
+}
+
+@media (forced-colors: active) {
+  [data-ti-root] [data-ti-field]:focus-within,
+  [data-option][data-active],
+  [data-tag][data-selected] {
+    outline: 2px solid Highlight;
+    outline-offset: -1px;
+  }
+
+  [data-tag],
+  [data-ti-popup] {
+    border-color: CanvasText;
+  }
+
+  /* Colour alone is gone here: an invalid field and a flashing duplicate get their own line. */
+  [data-ti-root][data-invalid] [data-ti-field]:not(:focus-within) {
+    outline: 2px dashed CanvasText;
+    outline-offset: 2px;
+  }
+
+  [data-tag][data-flash] {
+    outline: 2px dashed Highlight;
+    outline-offset: 1px;
+  }
+
+  [data-option][data-active] {
+    forced-color-adjust: none;
+    color: HighlightText;
+    background: Highlight;
+  }
+
+  [data-option][data-selected]::after,
+  [data-ti-popup-status='error']::before,
+  [data-ti-error]::before {
+    background: CanvasText;
+  }
+
+  [data-option][data-active]::after {
+    background: HighlightText;
+  }
+
+  /* The UA paints <mark> with its own pair of colours: keep the text colour of the row. */
+  [data-match] {
+    color: CanvasText;
+    background: none;
+  }
+
+  [data-option][data-active] :is([data-match], [data-ti-description]) {
+    color: inherit;
+  }
+
+  [data-tag][data-drop-target]::after {
+    background: Highlight;
+  }
+
+  [data-tag][aria-disabled='true'],
+  [data-option][aria-disabled='true'],
+  [data-ti-root][data-disabled] [data-ti-field] {
+    color: GrayText;
+    border-color: GrayText;
+  }
+}
+
+/* Motion: short, ease-out, opacity and scale only, so nothing moves the layout. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-ti-field] {
+    transition:
+      border-color 0.12s,
+      box-shadow 0.12s;
+  }
+
+  [data-tag],
+  [data-ti-remove],
+  [data-ti-move] {
+    transition:
+      background-color 0.12s,
+      border-color 0.12s,
+      color 0.12s,
+      opacity 0.14s,
+      scale 0.14s var(--_ease);
+  }
+
+  [data-tag] {
+    @starting-style {
+      opacity: 0;
+      scale: 0.9;
+    }
+  }
+
+  [data-ti-popup] {
+    transform-origin: top;
+    transition:
+      opacity 0.16s var(--_ease),
+      scale 0.16s var(--_ease),
+      display 0.16s allow-discrete,
+      overlay 0.16s allow-discrete;
+
+    @starting-style {
+      opacity: 0;
+      scale: 0.96;
+    }
+  }
+
+  [data-ti-popup][hidden] {
+    opacity: 0;
+    transition-duration: 0.11s;
+  }
+
+  /* The list stays while the popup fades out. */
+  [data-ti-popup][hidden] > [data-ti-listbox] {
+    display: block;
+  }
+
+  /* Placed by script (top layer or portal) or windowed: it must not be measured while scaled,
+     and a placed popup loses its position on close, so these only fade in. */
+  [data-ti-popup][popover],
+  [data-ti-popup]:has([data-ti-virtual]),
+  [data-ti-portal] > [data-ti-popup] {
+    scale: none;
+    transition: opacity 0.16s var(--_ease);
+  }
+
+  [data-ti-popup-status='loading']::before,
+  [data-pending]::before {
+    animation: ti-spin 0.7s linear infinite;
+  }
+}
+
+@keyframes ti-spin {
+  to {
+    rotate: 1turn;
+  }
+}

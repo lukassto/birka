@@ -1,0 +1,85 @@
+---
+import { href } from '../../config/site.ts';
+import { LANDING, LINKS, VERIFIED } from '../../data/landing.ts';
+import Icon from '../Icon.astro';
+import InstallTabs from '../InstallTabs.astro';
+import Section from './Section.astro';
+---
+
+<Section
+  id="verified"
+  eyebrow="Accessibility"
+  title="What is checked on every change."
+  lead="birka follows the WAI-ARIA combobox pattern: the combobox role sits on the input, the active option is exposed through aria-activedescendant and changes are announced in a live region. These checks run in continuous integration."
+  layout="split"
+>
+  <a slot="aside" class="text-link" href={href(LINKS.accessibility)}>Accessibility reference</a>
+  <ul class="checks">
+    {
+      VERIFIED.map((item) => (
+        <li>
+          <Icon name="check" />
+          <span>{item}</span>
+        </li>
+      ))
+    }
+  </ul>
+</Section>
+
+<section class="closing wrap" aria-labelledby="closing-title">
+  <h2 class="section-title" id="closing-title">Add it to your form.</h2>
+  <InstallTabs id="install-closing" />
+  <div class="closing-actions">
+    <a class="button" data-variant="primary" href={href(LANDING.primaryAction.path)}>
+      {LANDING.primaryAction.label}
+      <Icon name="arrow" />
+    </a>
+    <a class="button" href={LINKS.repo}>View on GitHub</a>
+  </div>
+</section>
+
+<style>
+  .checks {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .checks li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--space-3);
+    padding-block: 0.875rem;
+    border-bottom: 1px solid var(--border-subtle);
+    font-size: var(--text-base);
+    line-height: 1.55;
+    color: var(--text-secondary);
+  }
+
+  .checks :global(svg) {
+    margin-top: 0.1875rem;
+    color: var(--success);
+  }
+
+  .closing {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-5);
+    margin-top: clamp(3.5rem, 8vw, 6.5rem);
+    padding: clamp(2.5rem, 6vw, 4.5rem) var(--space-5);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-xl);
+    background:
+      radial-gradient(50% 90% at 50% 0%, var(--glow), transparent 70%),
+      var(--bg-surface);
+    text-align: center;
+  }
+
+  .closing-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2);
+  }
+</style>

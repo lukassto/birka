@@ -1,0 +1,240 @@
+---
+import { INSTALL } from '../data/landing.ts';
+import Icon from './Icon.astro';
+
+interface Props {
+  /** Distinguishes several instances on one page. */
+  id: string;
+}
+
+const { id } = Astro.props;
+---
+
+<install-tabs class="install" data-testid="install">
+  <div class="install-tabs" role="tablist" aria-label="Package manager">
+    {
+      INSTALL.map((pm, index) => (
+        <button
+          type="button"
+          role="tab"
+          id={`${id}-tab-${pm.id}`}
+          aria-selected={index === 0 ? 'true' : 'false'}
+          aria-controls={`${id}-panel`}
+          tabindex={index === 0 ? 0 : -1}
+          data-pm={pm.id}
+        >
+          {pm.id}
+        </button>
+      ))
+    }
+  </div>
+  <div class="install-body" role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-tab-${INSTALL[0].id}`}>
+    <span class="install-prompt" aria-hidden="true">$</span>
+    <span class="install-commands">
+      {
+        INSTALL.map((pm, index) => (
+          <code data-pm={pm.id} data-active={index === 0 ? '' : undefined}>
+            {pm.command}
+          </code>
+        ))
+      }
+    </span>
+    <button type="button" class="icon-button install-copy" aria-label="Copy install command" data-copy>
+      <Icon name="copy" class="icon-copy" />
+      <Icon name="check" class="icon-check" />
+    </button>
+  </div>
+</install-tabs>
+
+<style>
+  .install {
+    display: block;
+    width: 100%;
+    max-width: 26rem;
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-lg);
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-sm);
+    text-align: start;
+  }
+
+  .install-tabs {
+    display: flex;
+    gap: 0.125rem;
+    padding: 0.25rem 0.375rem 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  [role='tab'] {
+    position: relative;
+    height: 2rem;
+    padding-inline: 0.625rem;
+    border: 0;
+    background: none;
+    font: 500 var(--text-sm) / 1 var(--font-mono);
+    color: var(--text-tertiary);
+    cursor: pointer;
+    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    transition: color var(--dur-fast) ease;
+  }
+
+  [role='tab']:hover {
+    color: var(--text-primary);
+  }
+
+  [role='tab'][aria-selected='true'] {
+    color: var(--text-primary);
+  }
+
+  [role='tab'][aria-selected='true']::after {
+    content: '';
+    position: absolute;
+    inset: auto 0.625rem -1px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--accent-solid);
+  }
+
+  .install-body {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 2.75rem;
+    padding: 0.25rem 0.25rem 0.25rem 0.875rem;
+  }
+
+  .install-prompt {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    color: var(--text-tertiary);
+    user-select: none;
+  }
+
+  /* All commands share one grid cell: the widest reserves the width, switching moves nothing. */
+  .install-commands {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+  }
+
+  code {
+    grid-area: 1 / 1;
+    font-family: var(--font-mono);
+    font-size: var(--text-base);
+    color: var(--text-primary);
+    white-space: nowrap;
+    visibility: hidden;
+  }
+
+  code[data-active] {
+    visibility: visible;
+  }
+
+  .install-copy :global(.icon-check) {
+    display: none;
+    color: var(--success);
+  }
+
+  .install-copy[data-copied] :global(.icon-copy) {
+    display: none;
+  }
+
+  .install-copy[data-copied] :global(.icon-check) {
+    display: block;
+  }
+
+  @media (pointer: coarse) {
+    [role='tab'] {
+      height: 2.75rem;
+      min-width: 2.75rem;
+    }
+  }
+</style>
+
+<script>
+  import { copyText } from '../lib/toast.ts';
+
+  const STORAGE_KEY = 'birka-package-manager';
+  const COPIED_MS = 1600;
+
+  function remembered(): string | null {
+    try {
+      return localStorage.getItem(STORAGE_KEY);
+    } catch {
+      return null;
+    }
+  }
+
+  class InstallTabs extends HTMLElement {
+    private tabs: HTMLButtonElement[] = [];
+
+    connectedCallback(): void {
+      this.tabs = [...this.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+      const saved = remembered();
+      if (saved) this.select(saved, false);
+      for (const tab of this.tabs) {
+        tab.addEventListener('click', () => {
+          this.choose(tab.dataset.pm ?? '');
+        });
+        tab.addEventListener('keydown', (event) => {
+          this.onKey(event, tab);
+        });
+      }
+      this.querySelector<HTMLButtonElement>('[data-copy]')?.addEventListener('click', (event) => {
+        void this.copy(event.currentTarget as HTMLButtonElement);
+      });
+    }
+
+    /** Applies the choice to every install block on the page and remembers it. */
+    private choose(pm: string): void {
+      for (const el of document.querySelectorAll<InstallTabs>('install-tabs')) el.select(pm, false);
+      try {
+        localStorage.setItem(STORAGE_KEY, pm);
+      } catch {
+        /* the choice then lasts for this page only */
+      }
+    }
+
+    select(pm: string, focus: boolean): void {
+      const target = this.tabs.find((tab) => tab.dataset.pm === pm);
+      if (!target) return;
+      for (const tab of this.tabs) {
+        const active = tab === target;
+        tab.setAttribute('aria-selected', String(active));
+        tab.tabIndex = active ? 0 : -1;
+      }
+      for (const code of this.querySelectorAll<HTMLElement>('code[data-pm]')) {
+        code.toggleAttribute('data-active', code.dataset.pm === pm);
+      }
+      this.querySelector('[role="tabpanel"]')?.setAttribute('aria-labelledby', target.id);
+      if (focus) target.focus();
+    }
+
+    private onKey(event: KeyboardEvent, tab: HTMLButtonElement): void {
+      const index = this.tabs.indexOf(tab);
+      const last = this.tabs.length - 1;
+      const next =
+        event.key === 'ArrowRight' ? (index === last ? 0 : index + 1)
+        : event.key === 'ArrowLeft' ? (index === 0 ? last : index - 1)
+        : event.key === 'Home' ? 0
+        : event.key === 'End' ? last
+        : -1;
+      const target = this.tabs[next];
+      if (!target) return;
+      event.preventDefault();
+      this.choose(target.dataset.pm ?? '');
+      target.focus();
+    }
+
+    private async copy(button: HTMLButtonElement): Promise<void> {
+      const command = this.querySelector('code[data-active]')?.textContent?.trim() ?? '';
+      if (!(await copyText(command, 'Install command'))) return;
+      button.toggleAttribute('data-copied', true);
+      window.setTimeout(() => {
+        button.removeAttribute('data-copied');
+      }, COPIED_MS);
+    }
+  }
+
+  customElements.define('install-tabs', InstallTabs);
+</script>

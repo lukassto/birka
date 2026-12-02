@@ -1,0 +1,36 @@
+{
+  "name": "birka-demo",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Website for birka: landing page, documentation, playground. Consumes the packed tarball, not the sources.",
+  "type": "module",
+  "scripts": {
+    "install:packed": "node scripts/install-packed.mjs",
+    "sync:docs": "node scripts/sync-docs.ts",
+    "prepare:site": "pnpm install:packed && pnpm measure && pnpm sync:docs",
+    "prepare:check": "pnpm prepare:site && astro sync",
+    "dev": "pnpm prepare:site && astro dev --port 4173",
+    "build": "pnpm prepare:site && pnpm typecheck && astro build --force",
+    "preview": "astro preview --port 4173",
+    "typecheck": "astro check",
+    "measure": "node scripts/measure-size.mjs"
+  },
+  "dependencies": {
+    "@astrojs/react": "7.1.9",
+    "@astrojs/starlight": "0.43.2",
+    "@fontsource-variable/geist": "5.3.0",
+    "@fontsource-variable/geist-mono": "5.3.0",
+    "astro": "7.4.13",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-hook-form": "7.92.0",
+    "sharp": "0.35.6"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "typescript": "~6.0.3"
+  }
+}

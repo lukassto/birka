@@ -1,0 +1,12 @@
+---
+import Default from '@astrojs/starlight/components/Head.astro';
+import sans from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url';
+import mono from '@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2?url';
+
+// The Latin files of both families are used above the fold on every page. The other subsets
+// (styles/fonts.css) are fetched on demand.
+const PRELOADED = [sans, mono];
+---
+
+<Default><slot /></Default>
+{PRELOADED.map((font) => <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />)}

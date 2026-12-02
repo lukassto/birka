@@ -1,0 +1,85 @@
+/*
+ * The colour palette: neutral zinc with a slight cool tint and one indigo accent. Light is white
+ * on near-white, dark is a tinted deep neutral with three surface steps above the page.
+ * Every colour on the site is one of these tokens.
+ */
+
+/* Light */
+:root[data-theme='light'],
+:root[data-theme='light'] ::backdrop {
+  color-scheme: light;
+  --bg-page: oklch(0.985 0.002 286); /* #fafafb */
+  --bg-surface: oklch(1.000 0.000 0); /* #ffffff */
+  --bg-raised: oklch(1.000 0.000 0); /* #ffffff */
+  --bg-overlay: oklch(1.000 0.000 0); /* #ffffff */
+  --bg-sunken: oklch(0.968 0.003 286); /* #f4f4f6 */
+  --border-subtle: oklch(0.940 0.003 286); /* #ebebed */
+  --border-default: oklch(0.900 0.005 286); /* #dddde1 */
+  --border-strong: oklch(0.800 0.007 286); /* #bdbdc2 */
+  --text-primary: oklch(0.210 0.008 286); /* #18181c */
+  --text-secondary: oklch(0.420 0.012 286); /* #4c4c54 */
+  --text-tertiary: oklch(0.530 0.012 286); /* #6b6b73 */
+  --text-disabled: oklch(0.700 0.010 286); /* #9e9ea5 */
+  --chip-bg: oklch(0.953 0.004 286); /* #efeff2 */
+  --chip-bg-hover: oklch(0.920 0.005 286); /* #e4e4e8 */
+  --chip-fg: oklch(0.270 0.008 286); /* #26262a */
+  --row-hover: oklch(0.963 0.003 286); /* #f2f2f5 */
+  --code-bg: oklch(0.975 0.003 286); /* #f6f6f8 */
+  --success: oklch(0.500 0.130 152); /* #05773b */
+  --warning: oklch(0.520 0.120 62); /* #995600 */
+  --danger: oklch(0.530 0.200 27); /* #c51e21 */
+  --success-bg: oklch(0.960 0.035 155); /* #e0f9e8 */
+  --warning-bg: oklch(0.965 0.045 90); /* #fff3d2 */
+  --danger-bg: oklch(0.960 0.020 20); /* #ffedec */
+  --accent-solid: oklch(0.510 0.230 277); /* #4f46e5 */
+  --accent-hover: oklch(0.455 0.215 277); /* #4337ca */
+  --accent-subtle: oklch(0.962 0.018 275); /* #eff2ff */
+  --accent-subtle-border: oklch(0.870 0.064 275); /* #c7d2ff */
+  --accent-text: oklch(0.460 0.210 277); /* #443bc9 */
+  --on-accent: oklch(1.000 0.000 0); /* #ffffff */
+  --focus-ring: oklch(0.585 0.200 277); /* #6367ef */
+  --chip-selected-bg: oklch(0.930 0.033 274); /* #e0e7ff */
+  --chip-selected-fg: oklch(0.400 0.190 277); /* #372daa */
+  --row-selected: oklch(0.955 0.021 275); /* #ecefff */
+  --selection: oklch(0.870 0.064 275); /* #c7d2ff */
+}
+
+/* Dark */
+:root[data-theme='dark'],
+:root[data-theme='dark'] ::backdrop {
+  color-scheme: dark;
+  --bg-page: oklch(0.165 0.006 286); /* #0e0e11 */
+  --bg-surface: oklch(0.200 0.007 286); /* #161619 */
+  --bg-raised: oklch(0.235 0.008 286); /* #1e1e22 */
+  --bg-overlay: oklch(0.268 0.009 286); /* #25252a */
+  --bg-sunken: oklch(0.142 0.006 286); /* #09090c */
+  --border-subtle: oklch(0.262 0.008 286); /* #242428 */
+  --border-default: oklch(0.315 0.009 286); /* #313136 */
+  --border-strong: oklch(0.410 0.010 286); /* #4a4a50 */
+  --text-primary: oklch(0.950 0.003 286); /* #eeeef0 */
+  --text-secondary: oklch(0.790 0.011 286); /* #babac2 */
+  --text-tertiary: oklch(0.645 0.013 286); /* #8d8d95 */
+  --text-disabled: oklch(0.460 0.011 286); /* #57575e */
+  --chip-bg: oklch(0.275 0.009 286); /* #27272c */
+  --chip-bg-hover: oklch(0.320 0.010 286); /* #323238 */
+  --chip-fg: oklch(0.920 0.004 286); /* #e4e4e7 */
+  --row-hover: oklch(0.315 0.009 286); /* #313136 */
+  --code-bg: oklch(0.185 0.007 286); /* #121216 */
+  --success: oklch(0.800 0.150 155); /* #61da92 */
+  --warning: oklch(0.830 0.140 82); /* #f4be4f */
+  --danger: oklch(0.720 0.170 22); /* #fd7273 */
+  --success-bg: oklch(0.260 0.050 155); /* #0c2b19 */
+  --warning-bg: oklch(0.270 0.050 80); /* #332305 */
+  --danger-bg: oklch(0.260 0.070 22); /* #401314 */
+  --accent-solid: oklch(0.520 0.200 277); /* #5252d8 */
+  --accent-hover: oklch(0.565 0.190 277); /* #5e63e2 */
+  --accent-subtle: oklch(0.270 0.070 277); /* #1e2248 */
+  --accent-subtle-border: oklch(0.380 0.110 277); /* #35397b */
+  --accent-text: oklch(0.780 0.112 277); /* #a5b1ff */
+  --on-accent: oklch(1.000 0.000 0); /* #ffffff */
+  --focus-ring: oklch(0.700 0.150 277); /* #8893fa */
+  --chip-selected-bg: oklch(0.310 0.085 277); /* #262a5a */
+  --chip-selected-fg: oklch(0.900 0.049 277); /* #d5dcff */
+  --row-selected: oklch(0.300 0.070 277); /* #252950 */
+  --selection: oklch(0.400 0.130 277); /* #393c8c */
+}

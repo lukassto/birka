@@ -1,0 +1,161 @@
+name: assistive
+
+# Real screen readers (Guidepup): NVDA on Windows, VoiceOver on macOS.
+# Each job drives the built demo with `pnpm e2e:assistive` and uploads the spoken phrase logs.
+# These heavy jobs run every night and on demand, not on pull requests: they use real screen
+# readers on two operating systems and are outside the required `gate`.
+on:
+  workflow_dispatch:
+    inputs:
+      debug:
+        description: Print the Guidepup debug log (every poll and speech event)
+        type: boolean
+        default: false
+  schedule:
+    - cron: '17 4 * * *'
+
+permissions: {}
+
+concurrency:
+  group: assistive-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  screen-reader:
+    name: ${{ matrix.reader }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    # Only NVDA has to pass. A red VoiceOver job does not fail the run, the pull request
+    # or the nightly report:
+    # - VoiceOver: it runs, is permitted and speaks on the runner, and 15 to 18 of the 18 tests
+    #   pass per run. In the three flows where Enter adds a tag and closes the popup in the same
+    #   moment, VoiceOver sometimes says "collapsed" for the combobox and then never speaks the live
+    #   region ("JavaScript added. 3 tags.", "Maximum of 3 tags reached."). The recorder asks
+    #   every 20 ms and shows the phrase is absent, not missed, so no test can make it appear.
+    #   The assertions stay strict and the job keeps running as a diagnostic until the component
+    #   announces after the popup has closed.
+    continue-on-error: ${{ matrix.reader != 'NVDA' }}
+    # VoiceOver needs about 35 minutes: every command waits until the reader is silent.
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - reader: NVDA
+            os: windows-2025
+          - reader: VoiceOver
+            os: macos-26
+    env:
+      CI: 'true'
+      DEBUG: ${{ inputs.debug && 'guidepup*' || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Prepares the OS for screen reader automation: the VoiceOver AppleScript and TCC permissions
+      # on macOS. Windows needs no change.
+      - run: pnpm exec guidepup setup --ci
+      # Fetches the reader this Guidepup version drives: portable NVDA and the
+      # VoiceOver preferences.
+      - run: pnpm exec guidepup install
+      # Every red VoiceOver run has to be explainable from the log: may VoiceOver be scripted, has
+      # the runner the accessibility (TCC) permissions that `guidepup setup` writes, is System
+      # Integrity Protection off. Read-only, and a probe that fails does not fail the job.
+      - name: VoiceOver diagnostics, before the run
+        if: runner.os == 'macOS'
+        continue-on-error: true
+        run: |
+          tcc_query="select service, client, auth_value from access where service in ('kTCCServiceAccessibility', 'kTCCServiceAppleEvents', 'kTCCServicePostEvent', 'kTCCServiceScreenCapture') order by service, client"
+          echo "::group::System"
+          sw_vers
+          csrutil status || true
+          system_profiler SPDisplaysDataType || true
+          echo "::endgroup::"
+          echo "::group::VoiceOver AppleScript control"
+          echo "SCREnableAppleScript: $(defaults read com.apple.VoiceOver4/default SCREnableAppleScript 2>&1)"
+          ls -l /private/var/db/Accessibility/.VoiceOverAppleScriptEnabled 2>&1 || true
+          echo "VoiceOver process: $(pgrep -x VoiceOver || echo 'not running')"
+          echo "::endgroup::"
+          echo "::group::Accessibility permission"
+          echo "UI elements enabled: $(osascript -e 'tell application "System Events" to return UI elements enabled' 2>&1)"
+          echo "User TCC.db:"
+          sqlite3 "$HOME/Library/Application Support/com.apple.TCC/TCC.db" "$tcc_query" 2>&1 || true
+          echo "System TCC.db:"
+          sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" "$tcc_query" 2>&1 || true
+          echo "::endgroup::"
+      - run: pnpm demo:build
+      - run: pnpm exec playwright install --with-deps chromium firefox webkit
+      - name: Run the flows with ${{ matrix.reader }}
+        run: pnpm e2e:assistive
+      # The state the run left behind: the screen as a picture, whether VoiceOver still runs (the
+      # fixture stops it after every test, so a process here is a leftover) and its last phrase.
+      # Each test also attaches its own state and every phrase with a time stamp, see
+      # e2e/assistive/voiceover-diagnostics.ts.
+      - name: VoiceOver diagnostics, after the run
+        if: always() && runner.os == 'macOS'
+        continue-on-error: true
+        run: |
+          mkdir -p test-results/voiceover-diagnostics
+          screencapture -x test-results/voiceover-diagnostics/screen-after-run.png || true
+          if pgrep -x VoiceOver > /dev/null; then
+            echo "VoiceOver process: $(pgrep -x VoiceOver)"
+            echo "Last phrase: $(osascript -e 'tell application "VoiceOver" to return content of last phrase' 2>&1)"
+          else
+            echo "VoiceOver process: not running"
+          fi
+          echo "UI elements enabled: $(osascript -e 'tell application "System Events" to return UI elements enabled' 2>&1)"
+          ls -l test-results/voiceover-diagnostics
+      # A VoiceOver failure alone is reported here, in the job summary, and never as an issue.
+      - name: Summarise the VoiceOver diagnostic
+        if: failure() && matrix.reader == 'VoiceOver'
+        run: |
+          {
+            echo "### VoiceOver diagnostic run failed"
+            echo
+            echo "Known cause: when Enter adds a tag and closes the popup, VoiceOver sometimes says \"collapsed\" and drops the live region announcement. Compare the phrases with their times in the lines \"[voiceover] state after\" of the job output."
+            echo "A failure in any other flow, or a state line without a VoiceOver process, \"uiScriptingEnabled\": \"true\" and \"appleScriptFlag\": \"1\", is new and needs a look."
+            echo "This job does not fail the run and opens no issue. Phrase logs, the state of every test and the screen pictures are in the artifact spoken-phrases-VoiceOver."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: spoken-phrases-${{ matrix.reader }}
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # A red pull request or manual run is seen by whoever started it. Only the nightly run has no
+  # reader, so only it opens an issue, or comments on the one that is already open. Jobs marked
+  # continue-on-error above do not count as failed here: a VoiceOver failure alone opens no issue
+  # and is reported in the summary of the VoiceOver job.
+  report:
+    name: report a nightly failure
+    needs: screen-reader
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TITLE: Nightly screen reader run failed
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Open or update the issue
+        run: |
+          body="The nightly \`assistive\` workflow failed: $RUN_URL. The spoken phrase logs are in the job output and in the run artifacts."
+          number="$(gh issue list --state open --search "in:title \"$TITLE\"" --json number,title \
+            --jq "map(select(.title == \"$TITLE\")) | .[0].number // empty")"
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body "$body"
+          else
+            gh issue create --title "$TITLE" --label bug --body "$body"
+          fi

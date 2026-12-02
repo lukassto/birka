@@ -1,0 +1,85 @@
+name: release
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.rp.outputs.release_created }}
+      tag_name: ${{ steps.rp.outputs.tag_name }}
+    steps:
+      - id: rp
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          # Pull requests created with the default token do not trigger CI, so the
+          # required gate would never run on the release PR. A fine-grained token or
+          # GitHub App token in RELEASE_PLEASE_TOKEN fixes that, see docs/how-to/release.md.
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  # The publish job is the only one with id-token: write. It runs in the `release`
+  # environment, and the npm trusted publisher is bound to this file name and that
+  # environment name. Both must match exactly, see docs/how-to/release.md.
+  publish:
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+      - name: Tag has the expected shape
+        env:
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "Unexpected tag: $TAG" >&2; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false # release builds must not read caches written by other runs
+      # A requirement of the publish tooling only. Users of the package need Node 22 (engines).
+      - name: Node and npm support trusted publishing
+        run: |
+          node --version
+          node -e 'const [a,b]=process.versions.node.split(".").map(Number); if (a<22||(a===22&&b<14)) { console.error("Node 22.14 or newer is required"); process.exit(1); }'
+          npm --version
+          node -e 'const [a,b,c]=require("child_process").execSync("npm --version").toString().trim().split(".").map(Number); if (a<11||(a===11&&(b<5||(b===5&&c<1)))) { console.error("npm 11.5.1 or newer is required"); process.exit(1); }'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - name: Pack
+        run: |
+          mkdir -p "$RUNNER_TEMP/pack"
+          pnpm pack --pack-destination "$RUNNER_TEMP/pack"
+      # No token is set. npm exchanges the workflow identity for a short-lived
+      # publish credential and records provenance automatically.
+      - name: Publish
+        run: npm publish "$RUNNER_TEMP"/pack/*.tgz --access public
+
+  # Called as a job, not by a release event, because events created with
+  # GITHUB_TOKEN do not start other workflows.
+  verify:
+    needs: [release-please, publish]
+    permissions:
+      contents: read
+    uses: ./.github/workflows/verify-release.yml # zizmor: ignore[self-repository] the ./ form is the documented one
+    with:
+      tag: ${{ needs.release-please.outputs.tag_name }}

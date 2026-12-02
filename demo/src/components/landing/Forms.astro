@@ -1,0 +1,25 @@
+---
+import { Code } from '@astrojs/starlight/components';
+import { href } from '../../config/site.ts';
+import { FORM_CODE, LINKS } from '../../data/landing.ts';
+import { FormRecipe } from '../../islands/FormRecipe.tsx';
+import Section from './Section.astro';
+---
+
+<Section
+  id="forms"
+  eyebrow="Forms"
+  title="A plain form can submit it."
+  lead="Set name and every tag becomes its own form value. The draft text is never submitted, reset restores the default, and required works with native validation."
+  layout="split"
+>
+  <a slot="aside" class="text-link" href={href(LINKS.forms)}>Forms guide</a>
+  <div class="example">
+    <div class="example-stage">
+      <FormRecipe client:visible />
+    </div>
+    <div class="example-code">
+      <Code code={FORM_CODE} lang="tsx" frame="none" />
+    </div>
+  </div>
+</Section>

@@ -1,0 +1,8 @@
+extends: existence
+message: 'Use a colon or a comma instead of a dash.'
+level: error
+nonword: true
+scope: text
+tokens:
+  - '\x{2014}'
+  - '\s\x{2013}\s'

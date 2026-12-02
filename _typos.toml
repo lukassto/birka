@@ -1,0 +1,34 @@
+[files]
+extend-exclude = [
+  "tmp/",
+  "LICENSE",
+  "assets/",
+  "pnpm-lock.yaml",
+  "CHANGELOG.md",
+  "coverage/",
+  "dist/",
+]
+
+[default]
+# German catalog strings, the German example in the docs and one deliberate partial word in a test.
+extend-ignore-re = [
+  "(?m)^.*(ist bereits|ist nicht|Alle Tags|Mehr als).*$",
+  "'ype'",
+  # German catalog lines for the reorder feature ("oder", "Ende").
+  "(?m)^.*Pfeiltaste verschieben.*$",
+  # Deliberate partial words typed into a test field.
+  "'lov'",
+  "toHaveTextContent\\('Lov'\\)",
+  "name: 'New: lov'",
+  # Unicode ranges in the font face declarations.
+  "(?m)^.*U\\+0100-02BA.*$",
+]
+
+[default.extend-words]
+# Project and product names that look like typos.
+birka = "birka"
+Birka = "Birka"
+Diataxis = "Diataxis"
+emblor = "emblor"
+Tagify = "Tagify"
+Tagmento = "Tagmento"

@@ -1,0 +1,71 @@
+[
+  {
+    "name": "styled TagsInput (gzip)",
+    "path": "dist/index.js",
+    "limit": "18.2 kB",
+    "gzip": true,
+    "ignore": ["react", "react-dom"]
+  },
+  {
+    "name": "core + hook",
+    "path": "dist/headless.js",
+    "limit": "16.4 kB",
+    "gzip": true,
+    "ignore": ["react", "react-dom"]
+  },
+  {
+    "name": "core only",
+    "path": "dist/core.js",
+    "limit": "9.6 kB",
+    "gzip": true
+  },
+  {
+    "name": "birka/reorder (gzip, without the base)",
+    "path": "dist/reorder.js",
+    "limit": "2.7 kB",
+    "gzip": true,
+    "ignore": ["react", "react-dom"]
+  },
+  {
+    "name": "birka/history (gzip, without the base)",
+    "path": "dist/history.js",
+    "limit": "1 kB",
+    "gzip": true,
+    "ignore": ["react", "react-dom"]
+  },
+  {
+    "name": "birka/async-validate (gzip, without the base)",
+    "path": "dist/async-validate.js",
+    "limit": "2.3 kB",
+    "gzip": true,
+    "ignore": ["react", "react-dom"]
+  },
+  {
+    "name": "birka/virtual (gzip, standalone: includes the regular listbox it renders through)",
+    "path": "dist/virtual.js",
+    "limit": "4.2 kB",
+    "gzip": true,
+    "ignore": ["react", "react-dom"]
+  },
+  {
+    "name": "birka/groups (gzip, without the base)",
+    "path": "dist/groups.js",
+    "limit": "2 kB",
+    "gzip": true,
+    "ignore": ["react", "react-dom"]
+  },
+  {
+    "name": "birka/portal (gzip, without the base)",
+    "path": "dist/portal.js",
+    "limit": "2.5 kB",
+    "gzip": true,
+    "ignore": ["react", "react-dom"]
+  },
+  {
+    "name": "birka/state-reducer (gzip, without the base)",
+    "path": "dist/state-reducer.js",
+    "limit": "2.4 kB",
+    "gzip": true,
+    "ignore": ["react", "react-dom"]
+  }
+]

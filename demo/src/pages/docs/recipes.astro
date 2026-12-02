@@ -1,0 +1,42 @@
+---
+import { Code } from '@astrojs/starlight/components';
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { href } from '../../config/site.ts';
+import { RECIPES } from '../../data/recipes.ts';
+import { FormRecipe } from '../../islands/FormRecipe.tsx';
+import { HookFormRecipe } from '../../islands/HookFormRecipe.tsx';
+
+const headings = [
+  { depth: 2, slug: 'plain-form-submit', text: RECIPES.form.title },
+  { depth: 2, slug: 'react-hook-form', text: RECIPES.hookForm.title },
+  { depth: 2, slug: 'nextjs-and-ssr', text: RECIPES.next.title },
+];
+---
+
+<StarlightPage
+  frontmatter={{
+    title: 'Recipes',
+    description: 'Small, complete patterns for birka that run live on the page: native forms, react-hook-form, Next.js.',
+  }}
+  headings={headings}
+>
+  <p>Small, complete patterns. The examples on this page are live and use the published package.</p>
+
+  <h2 id="plain-form-submit">{RECIPES.form.title}</h2>
+  <p>{RECIPES.form.lead} More in the <a href={href('/docs/guides/forms/')}>forms guide</a>.</p>
+  <div class="not-content example">
+    <div class="example-stage"><FormRecipe client:load /></div>
+    <div class="example-code"><Code code={RECIPES.form.code} lang="tsx" frame="none" /></div>
+  </div>
+
+  <h2 id="react-hook-form">{RECIPES.hookForm.title}</h2>
+  <p>{RECIPES.hookForm.lead}</p>
+  <div class="not-content example">
+    <div class="example-stage"><HookFormRecipe client:load /></div>
+    <div class="example-code"><Code code={RECIPES.hookForm.code} lang="tsx" frame="none" /></div>
+  </div>
+
+  <h2 id="nextjs-and-ssr">{RECIPES.next.title}</h2>
+  <p>{RECIPES.next.lead} More in the <a href={href('/docs/guides/nextjs-and-ssr/')}>Next.js guide</a>.</p>
+  <Code code={RECIPES.next.code} lang="tsx" title="app/tags.tsx" />
+</StarlightPage>
