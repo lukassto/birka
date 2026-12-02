@@ -126,25 +126,3 @@ export async function chooseTheme(page: Page, name: keyof typeof THEME_CHOICES):
   if ((await current()) !== wanted) await toggle.click();
   if ((await html.getAttribute('data-theme-choice')) !== wanted) throw new Error(`theme toggle never reached ${wanted}`);
 }
-
-/**
- * Starts recording layout shifts before the page loads. Call before `goto`, read with `layoutShift`.
- * The Layout Instability API exists in Chromium only.
- */
-export async function watchLayoutShift(page: Page): Promise<void> {
-  await page.addInitScript(() => {
-    const state = { value: 0 };
-    (window as unknown as { __cls: typeof state }).__cls = state;
-    new PerformanceObserver((list) => {
-      for (const entry of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[]) {
-        if (!entry.hadRecentInput) state.value += entry.value;
-      }
-    }).observe({ type: 'layout-shift', buffered: true });
-  });
-}
-
-export async function layoutShift(page: Page): Promise<number> {
-  // Two frames, so shifts from the last paint are delivered to the observer.
-  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  return page.evaluate(() => (window as unknown as { __cls: { value: number } }).__cls.value);
-}

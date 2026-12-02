@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { gotoPage, layoutShift, PAGES, watchLayoutShift } from './helpers';
+import { gotoPage, PAGES } from './helpers';
+import { expectNoLayoutShift, loadPiecewise, watchLayoutShift } from './layout-shift';
 
 // Checks for the site as a whole: navigation, search, metadata, stability.
 
@@ -14,7 +15,7 @@ test.describe('layout stability (Chromium)', () => {
         await watchLayoutShift(page);
         await page.goto(path, { waitUntil: 'networkidle' });
         await page.evaluate(() => document.fonts.ready);
-        expect(await layoutShift(page)).toBe(0);
+        await expectNoLayoutShift(page);
         await context.close();
       });
     }
@@ -35,7 +36,22 @@ test.describe('layout stability (Chromium)', () => {
     await page.goto(PAGES.home, { waitUntil: 'networkidle' });
     await page.evaluate(() => document.fonts.ready);
     await page.locator('astro-island:not([ssr])').first().waitFor({ state: 'attached' });
-    expect(await layoutShift(page)).toBe(0);
+    await expectNoLayoutShift(page);
+    await context.close();
+  });
+
+  // A browser may paint whenever its parser pauses, for example at the inline scripts in front of
+  // the hero demo on a busy machine. Here the markup arrives in small pieces with a paint after
+  // each one, so anything that is placed by content further down the page shows up as a shift.
+  test('the home page stays put when it is painted while its markup still arrives', async ({ browser, request }) => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    const markup = await (await request.get(PAGES.home)).text();
+    await watchLayoutShift(page);
+    await loadPiecewise(page, PAGES.home, markup);
+    await page.waitForLoadState('networkidle');
+    await page.evaluate(() => document.fonts.ready);
+    await expectNoLayoutShift(page);
     await context.close();
   });
 });
