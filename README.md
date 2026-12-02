@@ -1,8 +1,8 @@
 <h1 align="center">
   <a href="https://lukassto.github.io/birka/">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="assets/logo/logo-dark.svg">
-      <img src="assets/logo/logo-light.svg" alt="birka" width="210" height="72">
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/lukassto/birka/main/assets/logo/logo-dark.svg">
+      <img src="https://raw.githubusercontent.com/lukassto/birka/main/assets/logo/logo-light.svg" alt="birka" width="210" height="72">
     </picture>
   </a>
 </h1>
@@ -27,10 +27,10 @@
 <p align="center">
   <a href="https://lukassto.github.io/birka/">
     <picture>
-      <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="assets/demo-dark.png">
-      <source media="(prefers-reduced-motion: reduce)" srcset="assets/demo-light.png">
-      <source media="(prefers-color-scheme: dark)" srcset="assets/demo-dark.webp">
-      <img src="assets/demo-light.webp" alt="Typing re, picking Redux with the arrow keys, pasting a list that becomes three tags, removing tags with Backspace" width="720">
+      <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/lukassto/birka/main/assets/demo-dark.png">
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/lukassto/birka/main/assets/demo-light.png">
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/lukassto/birka/main/assets/demo-dark.webp">
+      <img src="https://raw.githubusercontent.com/lukassto/birka/main/assets/demo-light.webp" alt="Typing re, picking Redux with the arrow keys, pasting a list that becomes three tags, removing tags with Backspace" width="720">
     </picture>
   </a>
 </p>

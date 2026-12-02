@@ -6,9 +6,17 @@
     "react",
     "tags",
     "tags-input",
+    "tag-input",
     "autocomplete",
     "combobox",
-    "a11y"
+    "multiselect",
+    "typeahead",
+    "chips",
+    "headless",
+    "wai-aria",
+    "accessibility",
+    "typescript",
+    "form"
   ],
   "license": "Apache-2.0",
   "repository": {
@@ -180,5 +188,13 @@
   },
   "engines": {
     "node": ">=22.14"
+  },
+  "homepage": "https://lukassto.github.io/birka/",
+  "bugs": {
+    "url": "https://github.com/lukassto/birka/issues"
+  },
+  "author": {
+    "name": "Lukas Stoll",
+    "url": "https://github.com/lukassto"
   }
 }
