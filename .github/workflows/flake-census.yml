@@ -1,0 +1,113 @@
+name: flake census
+
+# Measures how often the required tests fail on one and the same commit. Started by hand only:
+# it repeats the test steps of ci.yml N times on the given ref and counts, per test and browser,
+# in how many runs the test failed. Not part of the gate. One started census costs N + 1 jobs.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Commit, branch or tag to test. Empty tests the branch the census is started on.
+        required: false
+        type: string
+      repeats:
+        description: Runs of the test steps on that commit.
+        required: true
+        default: "10"
+        type: choice
+        options: ["2", "5", "10"]
+
+permissions: {}
+
+concurrency:
+  group: flake-census-${{ inputs.ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  run:
+    name: run ${{ matrix.run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # The choice above is the cap: at most ten runs.
+        run: ${{ fromJSON('{"2":[1,2],"5":[1,2,3,4,5],"10":[1,2,3,4,5,6,7,8,9,10]}')[inputs.repeats] }}
+    env:
+      REPORTS: reports/flake/run-${{ matrix.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Tested commit
+        run: git log -1 --format='%H %s'
+      # The test steps below may fail: a failed test is the data. The summary job counts the
+      # reports, so a step that broke before it wrote one is seen as a missing run.
+      - name: Unit and component tests, coverage off
+        continue-on-error: true
+        run: pnpm exec vitest run --coverage.enabled=false --reporter=default --reporter=json --outputFile.json="$REPORTS/unit.json"
+      - run: pnpm demo:build
+      - run: pnpm exec playwright install --with-deps
+      - name: End-to-end tests without the frame time specs
+        continue-on-error: true
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ env.REPORTS }}/e2e.json
+        run: pnpm e2e --grep-invert popup-virtual-perf --reporter=json,list
+      # Commits before the frame time specs got their own config have them in the main suite.
+      - name: Frame time specs, one worker
+        continue-on-error: true
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ env.REPORTS }}/perf.json
+        run: |
+          if [ -f playwright.perf.config.ts ]; then
+            pnpm e2e:perf --reporter=json,list
+          else
+            pnpm e2e --grep popup-virtual-perf --workers=1 --reporter=json,list
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: flake-run-${{ matrix.run }}
+          path: reports/flake/
+          retention-days: 7
+          if-no-files-found: warn
+
+  summary:
+    needs: run
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      # The report script comes from the branch the census was started on, not from the tested ref.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: flake-run-*
+          path: reports/flake
+          merge-multiple: true
+      - name: Failures per test and browser
+        env:
+          TESTED_REF: ${{ inputs.ref || github.ref_name }}
+          REPEATS: ${{ inputs.repeats }}
+        # bash by name runs with pipefail, so a failure of the script is not hidden by tee.
+        shell: bash
+        run: |
+          node scripts/flake-report.ts reports/flake \
+            --title "Flake census of $TESTED_REF, $REPEATS runs" --expect "$REPEATS" | tee -a "$GITHUB_STEP_SUMMARY"
