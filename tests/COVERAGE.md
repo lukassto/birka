@@ -18,7 +18,7 @@ Spec section 13 numbering. U = unit (Vitest, no DOM), C = component (jsdom, Test
 | 25-36 reducer | `tests/core/reducer.test.ts` (25 via `isOpen`, 26 wrap and skip, 27, 28, 29, 30, 31, 32, 34, 35, 36). 33 is covered at the hook level by the request gate (below). |
 | 37-42 keymap | `tests/core/keymap.test.ts` (about 55 table rows, RTL, composing, keyCode 229, Enter guard after compositionend, Tab accept) |
 | 43-47 messages | `tests/core/messages.test.ts` (en, de, ru, plurals 1,2,5,11,21,22,25, merge, missing placeholder) |
-| 48-49 live region | `interaction.test.tsx` (clear-then-set re-announce, debounced result count) |
+| 48-49 live region | `interaction.test.tsx` (clear-then-set re-announce, debounced result count), `react/live-region.test.tsx` (new text in one update, no frame needed, repeat after `announceRepeatMs`) |
 | 50-58 async | `tests/react/async.test.tsx` (debounce, abort, stale response, AbortError, cache, minQueryLength, unmount, StrictMode one fetch, function identity clears cache). 33 and 52 use the request gate. |
 | 59-68 ARIA | `tests/ui/aria.test.tsx` (including axe in closed, open, invalid, disabled; contrast rules are disabled in jsdom) |
 | 69-85 interaction | `tests/ui/interaction.test.tsx`: 69, 70, 71, 72, 73, 74 (1000 items smoke), 75, 76, 77, 78, 79, 80, 81, 82, 83, 84 (`forms.test.tsx`), 85 |

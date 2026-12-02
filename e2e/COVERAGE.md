@@ -83,7 +83,7 @@ The playground has a control for every optional feature. These specs switch the 
 |---|---|
 | `playground/reorder.spec.ts` | Alt+Arrow, Alt+End, edges and their announcements, focus stays on the moved tag, hint and `aria-keyshortcuts`, right to left, mouse drag with drop marker, a fast move that first reaches another tag, a click that moves nothing, Escape, move buttons and their disabled edges, disabled field, axe |
 | `playground/history.spec.ts` | Ctrl or Cmd+Z and Shift+Z with announcements and `onChange` reasons, a paste as one step, a removal by mouse, native undo while the input holds text, no feature no undo, undo of a move, axe |
-| `playground/async-validate.spec.ts` | Pending tag with `aria-busy` and announcement, acceptance, rejection with text put back, `aria-invalid` and announcement, cancel button, entry order of several verdicts, axe while pending and after a rejection |
+| `playground/async-validate.spec.ts` | Pending tag with `aria-busy` and announcement, acceptance, rejection with text put back, `aria-invalid` and announcement, cancel button, entry order of several verdicts, axe on the whole page while pending and after a rejection. The clock of the page is paused while a tag is pending |
 | `playground/suggestions.spec.ts` | Groups in the accessibility tree, arrow keys skip headings, click on a heading, option name and description, icon in option and tag, axe in light and dark |
 | `playground/virtual.spec.ts` | 50,000 options: rendered window, `aria-setsize` and `aria-posinset`, Ctrl or Cmd+End, active descendant in view, filtering with announcement, click after scrolling, axe |
 | `playground/portal.spec.ts` | Top layer and container element: popup under the field and as wide, references of the input resolve, keyboard and mouse pick, focus stays, click outside closes, axe |
@@ -123,7 +123,6 @@ These specs serve their own page from memory (`e2e/support/popup-fixture.ts` bun
 |---|---|
 | 99 (no ring on mouse click) | The library styles `:focus-within` on the field, so the ring also shows for mouse focus by design. |
 | Native validation bubble | Browsers do not expose it. The test asserts `checkValidity()` and focus instead. |
-| Whole-page axe after an asynchronous rejection, Firefox | Playwright's Firefox crashes the page when axe scans the whole document in that state (every run, in the test runner only). `playground/async-validate.spec.ts` scans the component there and the whole page in Chromium and WebKit. |
 | Touch drag in Firefox and WebKit as a real gesture | Playwright has real touch input in Chromium only. The other engines get the same touch and pointer events dispatched on the pressed element. |
 
 ## Website (`hero.spec.ts`, `site.spec.ts`, `platform.spec.ts`, `mobile.spec.ts`, `a11y.spec.ts`)
@@ -145,4 +144,5 @@ Component behaviour is tested on `/playground/`, forms on `/docs/recipes/`. Thes
 | `platform.spec.ts` | Shortcuts show the modifier of the platform (macOS, Windows, Linux), with spoken names, no layout shift, and a neutral default without JavaScript |
 | `mobile.spec.ts` | No page scrolls sideways at 390px, tables scroll in their own box, 40px header targets, menu sheet, docs sidebar |
 | `a11y.spec.ts` | axe on every page type in light and dark, plus the playground states |
+| `a11y.spec.ts` | A whole-page scan between two accessibility snapshots keeps the page alive (crash of Playwright's Firefox, see `support/axe.ts`) |
 | `theme.spec.ts` | Theme applied before first paint, system, light and dark through one toggle, neutral page colours |

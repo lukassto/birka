@@ -1,8 +1,8 @@
-import AxeBuilder from '@axe-core/playwright';
 import type { Locator } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 import { field } from './helpers';
 import { mountFixture } from './support/fixture';
+import { scanWithAxe } from './support/axe';
 
 test.beforeEach(async ({ page }) => {
   await mountFixture(page, 'suggestions-app.tsx', 'SuggestionsFixture');
@@ -88,7 +88,7 @@ test('axe finds nothing in the open grouped popup, custom headings included', as
     await f.input.click();
     await f.input.press('ArrowDown');
     await expect(f.listbox).toBeVisible();
-    const results = await new AxeBuilder({ page }).include(id).analyze();
+    const results = await scanWithAxe(page, id);
     expect(results.violations.map((v) => `${id} ${v.id}: ${v.help}`)).toEqual([]);
     await f.input.press('Escape');
   }

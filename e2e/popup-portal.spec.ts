@@ -1,7 +1,7 @@
-import AxeBuilder from '@axe-core/playwright';
 import type { FrameLocator, Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 import { openFixture } from './support/popup-fixture';
+import { scanWithAxe } from './support/axe';
 
 test.use({ viewport: { width: 900, height: 600 } });
 
@@ -137,7 +137,7 @@ for (const portal of PORTALS) {
     await openFixture(page, `portal=${portal}`);
     await parts(page).input.click();
     await parts(page).input.press('ArrowDown');
-    const results = await new AxeBuilder({ page }).analyze();
+    const results = await scanWithAxe(page);
     expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
   });
 }

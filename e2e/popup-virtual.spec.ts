@@ -1,7 +1,7 @@
-import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 import { openFixture } from './support/popup-fixture';
+import { scanWithAxe } from './support/axe';
 
 test.use({ viewport: { width: 900, height: 600 } });
 
@@ -172,6 +172,6 @@ test('no axe violations with a windowed list open', async ({ page }) => {
   await openFixture(page, 'virtual&count=10000&grouped');
   await input(page).click();
   await input(page).press('ArrowDown');
-  const results = await new AxeBuilder({ page }).analyze();
+  const results = await scanWithAxe(page);
   expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
 });
