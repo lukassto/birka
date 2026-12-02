@@ -137,7 +137,7 @@ Component behaviour is tested on `/playground/`, forms on `/docs/recipes/`. Thes
 | `hero.spec.ts` | Install tabs switch without moving anything, arrow keys work, the choice persists |
 | `hero.spec.ts` | Copy gives inline and announced feedback, the copied sample pastes into three tags (Chromium) |
 | `hero.spec.ts` | The landing page states only what is verified, and has no em dashes |
-| `site.spec.ts` | Cumulative layout shift is exactly 0 on every page type, light and dark, and on a throttled connection (Chromium) |
+| `site.spec.ts` | Cumulative layout shift is exactly 0 on every page type, light and dark, and on a throttled connection (Chromium; on Linux, which lacks the fonts of the fallback faces, the throttled load must stay under 0.1) |
 | `site.spec.ts` | Fonts are self-hosted, preloaded and used |
 | `site.spec.ts` | Header: current section, transparent at the top, constant height |
 | `site.spec.ts` | Search finds a docs page, slash opens it, 404 page, metadata, social card, sitemap, no broken internal links |

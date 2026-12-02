@@ -65,7 +65,7 @@ test('readOnly: Ctrl+A then Backspace removes nothing', async ({ page }) => {
   await expect(f.chips).toHaveCount(before);
 });
 
-test('WebKit navigates back on Backspace in a plain readonly input (browser behaviour, not the library)', async ({ page, browserName }) => {
+test('WebKit on macOS navigates back on Backspace in a plain readonly input (browser behaviour, not the library)', async ({ page, browserName }) => {
   await page.goto(`${PAGES.playground}?first`);
   await page.goto(`${PAGES.playground}?second`);
   await page.evaluate(() => {
@@ -78,8 +78,9 @@ test('WebKit navigates back on Backspace in a plain readonly input (browser beha
   await page.locator('#plain-readonly').focus();
   await page.keyboard.press('Backspace');
   const wentBack = await page.waitForURL(/\?first|\/birka\/$/, { timeout: 1500 }).then(() => true, () => false);
-  // Chromium and Firefox keep the page, WebKit goes back. Pinned so a change in either direction shows up.
-  expect(wentBack).toBe(browserName === 'webkit');
+  // Chromium and Firefox keep the page, WebKit goes back on macOS only: its Linux and Windows
+  // builds keep the page too. Pinned so a change in either direction shows up.
+  expect(wentBack).toBe(browserName === 'webkit' && process.platform === 'darwin');
 });
 
 // A readOnly input consumes Backspace and Delete itself, so no browser default (history back in

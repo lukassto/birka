@@ -32,6 +32,10 @@ test('required: the catalogue message is set before the first submit, blocks it,
   await f.input.pressSequentially('Vite');
   await f.input.press('Enter');
   expect(await state()).toEqual({ message: '', custom: false, valid: true, matchesInvalid: false });
+  // Firefox on Linux keeps the bubble of the blocked submit open below the input while the input
+  // has the focus, and the bubble swallows a click on the button under it. Leaving the input
+  // closes it, as a user does by moving to the button.
+  await f.input.blur();
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.locator(result)).toHaveText('{"skills":["Vite"],"extern":["x"]}');
 });
