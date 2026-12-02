@@ -2,6 +2,6 @@ rules:
   adhoc-packages:
     ignore:
       # The React 18 job swaps the React version on purpose, in a throwaway checkout.
-      - ci.yml:68
+      - ci.yml:76
       # verify-release installs the published package to test what users get.
       - verify-release.yml:52

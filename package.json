@@ -119,6 +119,7 @@
     "knip:all": "knip",
     "directives": "node scripts/check-directives.mjs",
     "pack:check": "node scripts/pack-check.mjs",
+    "preflight": "node scripts/preflight.mjs",
     "prepack": "pnpm build",
     "check": "pnpm lint && pnpm format && pnpm typecheck && pnpm type-coverage && pnpm test && pnpm build && pnpm directives && pnpm publint && pnpm attw && pnpm size && pnpm knip && pnpm pack:check",
     "check:all": "pnpm check && pnpm demo:prepare && eslint demo && tsc -p demo --noEmit && pnpm knip:all",

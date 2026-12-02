@@ -66,7 +66,8 @@ In Settings, then Environments, create `release`. Add yourself as a required rev
 ### 6. Set the repository settings
 
 - Allow squash merge only, use the PR title as the commit title, delete branches on merge.
-- Add a ruleset for `main`: require a pull request, require the status check `gate` (and `pr-title`, `secrets`, `zizmor`), require linear history, block force pushes and deletion, require conversation resolution.
+- Add a ruleset for `main`: require a pull request, require the status checks `gate` and `conventional` (the title check), require branches to be up to date, require linear history, block force pushes and deletion, require conversation resolution.
+- Both are in the repository: `.github/rulesets/main.json` holds the ruleset, and `scripts/apply-github-rulesets.sh` compares it and the merge settings with the live state. It changes something only with `--apply`.
 - Add a tag ruleset for `v*` that blocks deletion and updates.
 - Turn on secret scanning with push protection, Dependabot alerts, private vulnerability reporting and, if available, immutable releases.
 - In Actions settings, set the default token to read-only and require SHA pinning.

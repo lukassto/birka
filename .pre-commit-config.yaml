@@ -1,6 +1,6 @@
-# Works with pre-commit and prek. Install both hook types:
-#   pre-commit install   (the default_install_hook_types below cover commit-msg)
-default_install_hook_types: [pre-commit, commit-msg]
+# Works with pre-commit and prek. Install all three hook types, once per clone:
+#   pre-commit install   (the default_install_hook_types below cover commit-msg and pre-push)
+default_install_hook_types: [pre-commit, commit-msg, pre-push]
 # Without this, every hook also runs in the commit-msg stage and receives the message file.
 default_stages: [pre-commit]
 repos:
@@ -64,3 +64,13 @@ repos:
         language: system
         stages: [commit-msg]
         pass_filenames: true
+      # The CI gate in a clean checkout of the commit that is pushed, see CONTRIBUTING.md.
+      # The fast variant: the check and docs jobs. `pnpm preflight --full` adds the rest.
+      - id: preflight
+        name: preflight (CI check and docs jobs in a clean checkout)
+        entry: pnpm preflight
+        language: system
+        stages: [pre-push]
+        pass_filenames: false
+        always_run: true
+        verbose: true
