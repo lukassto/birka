@@ -1,19 +1,14 @@
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
 import type { VoiceOverPlaywright } from '@guidepup/playwright';
 import type { Reader } from './speech';
+import { record, type RawPhrase } from './voiceover-recorder';
 
-// VoiceOver has no speech events: all it offers is its last phrase (AppleScript). Guidepup asks
-// for it after a command has returned, and after a new phrase it waits for as long as that phrase
-// would take to speak. The CI logs showed gaps of 0.6 to 1.8 seconds in which an announcement was
-// spoken and replaced, for example by "collapsed", without ever being seen. This reader asks about
-// ten times a second, also while the command runs, and logs a phrase only when it changes. So a
-// phrase from before a cleared log can never come back as an answer to the next command.
+// Guidepup asks VoiceOver for its last phrase after a command has returned, and after a new
+// phrase it waits for as long as that phrase would take to speak. The CI logs showed gaps of 0.6
+// to 1.8 seconds in which an announcement was spoken and replaced without ever being seen. This
+// reader runs the commands without Guidepup's capture and takes the speech from a recorder that
+// listens all the time (voiceover-recorder.ts), also while the command runs. A phrase from before
+// a cleared log can never come back as an answer to the next command.
 
-const run = promisify(execFile);
-const OSASCRIPT = '/usr/bin/osascript';
-const LAST_PHRASE = 'tell application "VoiceOver" to return content of last phrase';
-const SCRIPT_TIMEOUT_MS = 5_000;
 const POLL_MS = 50;
 /** A command is over when VoiceOver has said nothing new for this long. */
 const QUIET_MS = 1_200;
@@ -23,44 +18,30 @@ const OFF = { capture: false } as const;
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** The same clean-up Guidepup applies to a VoiceOver phrase. */
-const clean = (phrase: string): string =>
-  phrase
-    .trim()
-    .replace(/^missing value$/, '')
-    .replaceAll('@VOModifier()', 'Control-Option')
-    .replace(/\s\s+/g, ' ');
-
-async function lastPhrase(): Promise<string> {
-  try {
-    const { stdout } = await run(OSASCRIPT, ['-e', LAST_PHRASE], { timeout: SCRIPT_TIMEOUT_MS });
-    return clean(stdout);
-  } catch {
-    // VoiceOver was busy. The next poll asks again.
-    return '';
-  }
-}
-
 export interface SampledVoiceOver extends Reader {
   /** VO-F3, "describe the item in the VoiceOver cursor". */
   describeItem(): Promise<void>;
+  /** Every phrase of the whole test in order with its time, never cleared. For diagnostics. */
+  rawLog(): RawPhrase[];
+  /** Why the recorder ended early, if it did. */
+  recorderEnded(): string | undefined;
+  /** Ends the recorder process. Call once, after the test. */
+  stop(): void;
 }
 
 export function sampled(voiceOver: VoiceOverPlaywright): SampledVoiceOver {
+  const recorder = record();
   const log: string[] = [];
-  let last = '';
 
-  const sample = async (): Promise<boolean> => {
-    const phrase = await lastPhrase();
-    if (!phrase || phrase === last) return false;
-    last = phrase;
-    log.push(phrase);
-    return true;
+  const sample = (): boolean => {
+    const fresh = recorder.take();
+    log.push(...fresh);
+    return fresh.length > 0;
   };
 
   /** Runs the action and listens until it is done and VoiceOver has been silent for a while. */
   const during = async <T>(action: () => Promise<T>): Promise<T> => {
-    await sample();
+    sample();
     let outcome: { value: T } | { error: unknown } | undefined;
     const done = action().then(
       (value) => void (outcome = { value }),
@@ -69,7 +50,7 @@ export function sampled(voiceOver: VoiceOverPlaywright): SampledVoiceOver {
     let quietSince = Date.now();
     let finishedAt: number | undefined;
     for (;;) {
-      const changed = await sample();
+      const changed = sample();
       const now = Date.now();
       if (outcome && finishedAt === undefined) finishedAt = now;
       if (finishedAt !== undefined && now - finishedAt >= MAX_LISTEN_MS) break;
@@ -93,10 +74,17 @@ export function sampled(voiceOver: VoiceOverPlaywright): SampledVoiceOver {
     describeItem: () => during(() => voiceOver.perform(voiceOver.keyboardCommands.describeItem, OFF)),
     spokenPhraseLog: () => Promise.resolve([...log]),
     async clearSpokenPhraseLog() {
-      // Speech from before the clear is taken note of here, so it cannot show up after it.
-      await sample();
+      // Speech from before the clear is taken note of here, so it cannot show up after it. The
+      // pause lets a line that the recorder has just written arrive.
+      await delay(POLL_MS);
+      sample();
       log.length = 0;
     },
     navigateToWebContent: () => voiceOver.navigateToWebContent(),
+    rawLog: () => recorder.all(),
+    recorderEnded: () => recorder.ended(),
+    stop() {
+      recorder.stop();
+    },
   };
 }
