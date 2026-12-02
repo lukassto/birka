@@ -2,6 +2,8 @@ name: assistive
 
 # Real screen readers (Guidepup): NVDA on Windows, Orca on Linux, VoiceOver on macOS.
 # Each job drives the built demo with `pnpm e2e:assistive` and uploads the spoken phrase logs.
+# Heavy and slow, so not part of the required `gate`: it runs every night, on demand, and on a
+# pull request only when the component, the flows or this workflow change.
 on:
   pull_request:
     paths:
@@ -10,8 +12,13 @@ on:
       - 'playwright.assistive.config.ts'
       - '.github/workflows/assistive.yml'
   workflow_dispatch:
+    inputs:
+      debug:
+        description: Print the Guidepup debug log (every poll and speech event)
+        type: boolean
+        default: false
   schedule:
-    - cron: '17 4 * * 1'
+    - cron: '17 4 * * *'
 
 permissions: {}
 
@@ -23,7 +30,16 @@ jobs:
   screen-reader:
     name: ${{ matrix.reader }} (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    # Only NVDA has to pass. A red Orca or VoiceOver job does not fail the run, the pull request
+    # or the nightly report:
+    # - Orca: a documented limit of the headless Xvfb setup. Arrow Down, Enter and Backspace are
+    #   echoed by Orca ("return", "backspace") but do not reach the page. The focus and the
+    #   suggestion count announcements are verified. The job keeps running, nightly and on
+    #   demand, as a diagnostic.
+    # - VoiceOver: still loses announcements on the runner, fixed in the VoiceOver PR.
+    continue-on-error: ${{ matrix.reader != 'NVDA' }}
+    # VoiceOver needs about 35 minutes: every command waits until the reader is silent.
+    timeout-minutes: 60
     permissions:
       contents: read
     strategy:
@@ -36,6 +52,9 @@ jobs:
             os: ubuntu-26.04
           - reader: VoiceOver
             os: macos-26
+    env:
+      CI: 'true'
+      DEBUG: ${{ inputs.debug && 'guidepup*' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,14 +65,45 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Prepares the OS for screen reader automation: the VoiceOver AppleScript and TCC permissions
+      # on macOS, Orca with Xvfb, D-Bus and xdotool on Linux. Windows needs no change.
+      - run: pnpm exec guidepup setup --ci
+      # Fetches the reader this Guidepup version drives: portable NVDA, the Orca build, the
+      # VoiceOver preferences.
+      - run: pnpm exec guidepup install
       - run: pnpm demo:build
       - run: pnpm exec playwright install --with-deps chromium firefox webkit
-      # Configures the OS for screen reader automation and fetches the reader (NVDA portable on Windows).
-      - run: pnpm exec guidepup setup --ci
-      - run: pnpm exec guidepup install
-      - run: pnpm e2e:assistive
-        env:
-          CI: 'true'
+      # Orca and the headed Firefox need a display, a session bus and a window manager. Guidepup
+      # starts AT-SPI, Speech Dispatcher and Orca on them, and the fixture fails the test if Orca
+      # does not answer. Without a window manager Orca's speech monitor window keeps the keyboard
+      # focus, and the Alt+Tab that Guidepup uses to reach the browser does nothing.
+      - name: Install a window manager for Orca
+        if: runner.os == 'Linux'
+        run: sudo apt-get install --yes --no-install-recommends openbox
+      - name: Run the flows with Orca (Xvfb, a D-Bus session and openbox)
+        if: runner.os == 'Linux'
+        run: |
+          xvfb-run --auto-servernum --server-args="-screen 0 1280x720x24" dbus-run-session -- bash -c '
+            openbox &
+            for _ in 1 2 3 4 5 6 7 8 9 10; do
+              xprop -root _NET_SUPPORTING_WM_CHECK | grep -q "window id" && break
+              sleep 0.5
+            done
+            xprop -root _NET_SUPPORTING_WM_CHECK
+            pnpm e2e:assistive'
+      - name: Run the flows with ${{ matrix.reader }}
+        if: runner.os != 'Linux'
+        run: pnpm e2e:assistive
+      # An Orca failure alone is reported here, in the job summary, and never as an issue.
+      - name: Summarise the Orca diagnostic
+        if: failure() && matrix.reader == 'Orca'
+        run: |
+          {
+            echo "### Orca diagnostic run failed"
+            echo
+            echo "Known limit of the headless Xvfb setup: Arrow Down, Enter and Backspace are echoed by Orca but do not reach the page. The focus and the suggestion count announcements are verified."
+            echo "This job does not fail the run and opens no issue. The spoken phrase logs are in the job output and in the artifact spoken-phrases-Orca."
+          } >> "$GITHUB_STEP_SUMMARY"
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -61,3 +111,32 @@ jobs:
           path: test-results/
           if-no-files-found: ignore
           retention-days: 14
+
+  # A red pull request or manual run is seen by whoever started it. Only the nightly run has no
+  # reader, so only it opens an issue, or comments on the one that is already open. Jobs marked
+  # continue-on-error above do not count as failed here: an Orca failure alone opens no issue and
+  # is reported in the summary of the Orca job.
+  report:
+    name: report a nightly failure
+    needs: screen-reader
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TITLE: Nightly screen reader run failed
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Open or update the issue
+        run: |
+          body="The nightly \`assistive\` workflow failed: $RUN_URL. The spoken phrase logs are in the job output and in the run artifacts."
+          number="$(gh issue list --state open --search "in:title \"$TITLE\"" --json number,title \
+            --jq "map(select(.title == \"$TITLE\")) | .[0].number // empty")"
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body "$body"
+          else
+            gh issue create --title "$TITLE" --label bug --body "$body"
+          fi

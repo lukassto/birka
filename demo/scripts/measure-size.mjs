@@ -1,10 +1,10 @@
 // Measures the packed library the way users pay for it: minified and gzipped JS (size-limit, all
 // dependencies bundled, react excluded) plus the gzipped stylesheet. Writes src/data/measured.json.
-import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
+import { runTool } from '../../scripts/run-tool.mjs';
 
 const demoDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const rootDir = resolve(demoDir, '..');
@@ -14,7 +14,7 @@ const STYLED_ENTRY = 'styled TagsInput (gzip)';
 // here only the numbers matter, so the report is read from stdout either way.
 function sizeReport() {
   try {
-    return execFileSync('pnpm', ['exec', 'size-limit', '--json'], { cwd: rootDir, encoding: 'utf8' });
+    return runTool('pnpm', ['exec', 'size-limit', '--json'], { cwd: rootDir, encoding: 'utf8' });
   } catch (error) {
     if (typeof error.stdout === 'string' && error.stdout.includes('[')) return error.stdout;
     throw error;
