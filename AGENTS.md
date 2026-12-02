@@ -32,6 +32,7 @@ Dependencies point down only: `ui` imports `react`, `react` imports `core`, `cor
 - **Docs.** English, no em dashes, no spaced en dashes, sentence-case headings. Docs describe what the code does now, with no status labels. One fact lives in one place, other pages link to it. A behaviour change updates `docs/reference/api.md` in the same commit, and `tests/docs/api-docs.test.ts` fails when the reference and the code differ.
 - **Comments are code.** They explain why, stay true, and change with the behaviour.
 - **Tests.** Unit tests by default (Vitest, no DOM for core). Component tests with Testing Library where the DOM matters. Playwright only for what needs a real browser. Do not loop or retry tests to get a pass.
+- **Deterministic tests.** A test in `pnpm test` or `pnpm e2e` gives the same result for the same commit. No fixed sleeps, no assertion on elapsed time, no random value without the seed switch in `tests/support/property-settings.ts`. Wait with retrying assertions and `expect.poll`, run timers on a fake clock. Only the nightly property run and the frame time specs in `e2e/perf` may differ between runs, and both stay outside of the gate. `CONTRIBUTING.md` has the list and the how-to under "Tests that may differ between runs".
 - **Commits.** Conventional Commits for every commit and PR title: `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`. Breaking changes use `!`. release-please reads them.
 - Never put invisible or bidirectional characters into the repository. Write them as escapes in tests.
 
@@ -40,6 +41,8 @@ Dependencies point down only: `ui` imports `react`, `react` imports `core`, `cor
 - `pnpm check`: lint, format, typecheck, type coverage, tests with coverage, build, directives, publint, attw, size, knip and the pack check. It must pass before a commit.
 - `pnpm check:all`: `check` plus lint, typecheck and knip of the website. Run it after a change under `demo/`. It works in a fresh clone: `pnpm demo:prepare` (part of it, and of `lint:demo` and `typecheck:demo`) builds the packed library and the generated types the website is checked against.
 - `pnpm demo:build`, then `pnpm e2e`: all specs in Chromium, Firefox and WebKit, one attempt each. `pnpm e2e:ime`, `pnpm e2e:touch` (four devices in three engines) and `pnpm e2e:assistive` (real screen readers) run the special suites.
+- `pnpm e2e:perf`: the frame time specs, one worker. Not part of `pnpm e2e` or of the gate: the `perf` workflow runs them on `main` and every night.
+- `pnpm flake:report <dir>`: counts, per test and browser, in how many JSON reports of repeated runs a test failed. The `flake census` workflow makes such reports for one commit. Use it before you call a test flaky, and name the count.
 - `pnpm mutation`: Stryker on the core. Slow, run it for changes to the reducer or the pipeline.
 - Single steps: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm size`, `pnpm knip`, `pnpm pack:check`.
 - Hooks, once per clone: `uvx pre-commit install --hook-type pre-commit --hook-type commit-msg` (or `prek install`).
@@ -50,6 +53,7 @@ Dependencies point down only: `ui` imports `react`, `react` imports `core`, `cor
 ## Do not
 
 - Do not weaken a test to make it pass.
+- Do not start a red job again to get a green one. Read the log, and count with the flake census when the cause is not in the diff.
 - Do not edit `.pre-commit-config.yaml`, `.github/workflows/` or `.gitleaks.toml` without saying so in the PR.
 - Do not bump versions or edit `CHANGELOG.md` by hand. release-please does both.
 - Do not add a TypeScript 7 dependency until typescript-eslint supports it.

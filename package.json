@@ -126,6 +126,7 @@
     "flake:report": "node scripts/flake-report.ts",
     "e2e": "playwright test",
     "e2e:ime": "playwright test e2e/ime.spec.ts e2e/ime-cdp.spec.ts",
+    "e2e:perf": "playwright test -c playwright.perf.config.ts",
     "e2e:touch": "playwright test -c playwright.touch.config.ts",
     "e2e:assistive": "playwright test -c playwright.assistive.config.ts",
     "e2e:assistive:model": "playwright test e2e/a11y-tree.spec.ts e2e/assistive/flows-live-region.spec.ts",

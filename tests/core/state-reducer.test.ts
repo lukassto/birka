@@ -6,6 +6,7 @@ import { withReorder } from '../../src/core/reorder';
 import type { Action, Effect, ReducerConfig, TagsState } from '../../src/core/state';
 import type { StateReducer } from '../../src/core/state-reducer';
 import { withStateReducer } from '../../src/core/state-reducer';
+import { atLeastRuns } from '../support/property';
 import { makeConfig, ofType, stateWith } from './helpers';
 
 const reducer = withStateReducer(withHistory(withReorder(reduce)));
@@ -643,7 +644,7 @@ describe('withStateReducer: invariants', () => {
           state = next;
         }
       }),
-      { numRuns: 300 },
+      { numRuns: atLeastRuns(300) },
     );
   });
 });

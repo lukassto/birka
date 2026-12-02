@@ -86,7 +86,7 @@ The spec items that need a browser, and the spec that covers each. All run in Ch
 | 94 mobile keyboard | `e2e/mobile.spec.ts`, `e2e/touch/touch.touch.ts` (`pnpm e2e:touch`, Android behaviour: the layout viewport shrinks) |
 | 95 RTL layout | `e2e/rtl.spec.ts`, `e2e/playground/reorder.spec.ts` |
 | 96 500 character label | `e2e/keyboard.spec.ts` |
-| 97 typing latency in long lists | `e2e/popup-virtual-perf.spec.ts` (50,000 options), `tests/core/options-cost.test.ts`, `tests/core/scan-index.test.ts` and `tests/core/options-index.test.ts` (the list index gives the results of the per-tag path: ranks, ties, diacritics, empty query, lists changed in place, 50,000 and three labels, create row, keys) |
+| 97 typing latency in long lists | `e2e/perf/popup-virtual.perf.ts` (50,000 options), `tests/core/options-cost.test.ts`, `tests/core/scan-index.test.ts` and `tests/core/options-index.test.ts` (the list index gives the results of the per-tag path: ranks, ties, diacritics, empty query, lists changed in place, 50,000 and three labels, create row, keys) |
 | 99 focus-visible | `e2e/focus.spec.ts`. The ring also shows for mouse focus, by design. |
 | 100 dark mode contrast | `e2e/theme.spec.ts`, `e2e/a11y.spec.ts` |
 | 101 popup flip | `e2e/popup.spec.ts`, `e2e/popup-portal.spec.ts` |

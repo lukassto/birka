@@ -89,10 +89,8 @@ jobs:
       # so the end-to-end tests run against the files users install.
       - run: pnpm demo:build
       - run: pnpm exec playwright install --with-deps
-      - run: pnpm e2e --grep-invert popup-virtual-perf
-      # Frame times need a quiet machine: these specs run alone, after the others.
-      - name: Frame time specs, one worker
-        run: pnpm e2e --grep popup-virtual-perf --workers=1
+      # The frame time specs (e2e/perf) are not part of this suite or of the gate: see perf.yml.
+      - run: pnpm e2e
       # Traces of failed tests (trace: retain-on-failure), so a red run can be diagnosed.
       - name: Upload traces of failed tests
         if: failure()

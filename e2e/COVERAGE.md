@@ -114,7 +114,7 @@ These specs serve their own page from memory (`e2e/support/popup-fixture.ts` bun
 | `popup-portal.spec.ts` | Flip above near the bottom edge, follow page scrolling, right to left, inside an iframe, axe |
 | `popup-portal.spec.ts` | Without a portal the active option scrolls into view and the page does not scroll |
 | `popup-virtual.spec.ts` | 10,000 options: rendered window, set size and position, End, Home, PageUp, PageDown, wrap, active descendant on every ArrowDown, pinned active option, no jump with variable heights, groups, click after scrolling, reset on typing, both portal kinds, axe |
-| `popup-virtual-perf.spec.ts` | 50,000 options: frame times while scrolling and while holding ArrowDown (median within a 60 Hz frame, 95th percentile within two), opening and jump to the end under 100 ms |
+| `perf/popup-virtual.perf.ts` | Own config (`pnpm e2e:perf`), not part of `pnpm e2e` or of the gate. 50,000 options: frame times while scrolling and while holding ArrowDown (median within a 60 Hz frame, 95th percentile within two), opening and jump to the end under 100 ms, typing with 63 key presses (frame times, and the 95th percentile of the time from a key press to the painted frame under 100 ms) |
 | `popup-recent.spec.ts` | Recent tags on focus, limit, announcement, function source, update after add and remove, with top layer and windowed list |
 
 ## Not covered here

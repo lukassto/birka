@@ -1,0 +1,69 @@
+name: perf
+
+# Frame times of the windowed list with 50,000 options (e2e/perf, `pnpm e2e:perf`). They measure
+# wall clock time on a shared runner, so the same commit can pass and fail. That makes them unfit
+# for the gate: a pull request must get the same result for the same code. They run here instead,
+# after every merge to main and every night, and a red run opens an issue.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "47 2 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: perf-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frame-times:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps
+      # The specs bundle their fixture from the library sources: no site build, no web server.
+      - run: pnpm e2e:perf
+      - name: Upload traces of failed tests
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-perf-results
+          path: test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # A run started by hand reports to the person who started it, not to an issue.
+  report:
+    needs: frame-times
+    if: failure() && github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          scripts/ci/open-issue.sh "Frame time specs failed on main" "The frame time specs failed on \`$GITHUB_SHA\`: $RUN_URL
+
+          The log prints the measured numbers of every spec. Start the \`perf\` workflow by hand on the same commit to see whether it repeats, or the \`flake census\` workflow to count how often. Locally: \`pnpm e2e:perf\` on a quiet machine. See \"Tests that may differ between runs\" in CONTRIBUTING.md."

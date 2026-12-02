@@ -1,11 +1,17 @@
 import { defineConfig } from 'vitest/config';
 
+// A high run count of the property tests (FC_NUM_RUNS, the nightly job) needs more time per test.
+const TEST_TIMEOUT_MS = 20_000;
+const HIGH_RUN_TEST_TIMEOUT_MS = 600_000;
+const highRuns = Boolean(process.env.FC_NUM_RUNS);
+
 export default defineConfig({
   test: {
     environment: 'jsdom',
+    globalSetup: ['tests/global-setup.ts'],
     setupFiles: ['tests/setup.ts'],
     include: ['tests/**/*.test.{ts,tsx}'],
-    testTimeout: 20_000,
+    testTimeout: highRuns ? HIGH_RUN_TEST_TIMEOUT_MS : TEST_TIMEOUT_MS,
     clearMocks: true,
     restoreMocks: true,
     coverage: {

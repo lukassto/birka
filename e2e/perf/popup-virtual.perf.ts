@@ -1,26 +1,39 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
-import { openFixture } from './support/popup-fixture';
+import { openFixture } from '../support/popup-fixture';
 
 test.use({ viewport: { width: 900, height: 600 } });
-// Frame times need a quiet machine: one test at a time in this file.
+// Frame times need a quiet machine: one test at a time, see playwright.perf.config.ts.
 test.describe.configure({ mode: 'serial' });
 
 const COUNT = 50_000;
 /** One frame at 60 Hz. */
 const FRAME = 1000 / 60;
 
-interface Frames {
+/** A measured sample: time between frames, or time from a key press to the painted frame. */
+interface Stats {
   median: number;
   p95: number;
   worst: number;
   count: number;
 }
 
+interface Recording {
+  frameTimes?: number[];
+  frameStop?: boolean;
+  keyTimes?: number[];
+}
+
+function stats(samples: readonly number[]): Stats {
+  const sorted = [...samples].sort((a, b) => a - b);
+  const at = (q: number): number => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))] ?? 0;
+  return { median: at(0.5), p95: at(0.95), worst: sorted.at(-1) ?? 0, count: sorted.length };
+}
+
 /** Records the time between animation frames while `work` runs. */
-async function frames(page: Page, work: () => Promise<void>): Promise<Frames> {
+async function frames(page: Page, work: () => Promise<void>): Promise<Stats> {
   await page.evaluate(() => {
-    const w = window as Window & { frameTimes?: number[]; frameStop?: boolean };
+    const w = window as Window & Recording;
     w.frameTimes = [];
     w.frameStop = false;
     let last = performance.now();
@@ -32,22 +45,47 @@ async function frames(page: Page, work: () => Promise<void>): Promise<Frames> {
     requestAnimationFrame(tick);
   });
   await work();
-  return page.evaluate(() => {
-    const w = window as Window & { frameTimes?: number[]; frameStop?: boolean };
+  const times = await page.evaluate(() => {
+    const w = window as Window & Recording;
     w.frameStop = true;
-    const sorted = [...(w.frameTimes ?? [])].slice(1).sort((a, b) => a - b);
-    const at = (q: number): number => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))] ?? 0;
-    return { median: at(0.5), p95: at(0.95), worst: sorted.at(-1) ?? 0, count: sorted.length };
+    return w.frameTimes ?? [];
+  });
+  // The first entry is the wait for the first frame, not a frame.
+  return stats(times.slice(1));
+}
+
+/**
+ * Records, for every key press in the field, the time until the frame after it is painted: what
+ * the user waits for a typed character. Read the samples with `keyTimes`.
+ */
+async function recordKeys(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const w = window as Window & Recording;
+    const times: number[] = [];
+    w.keyTimes = times;
+    document.getElementById('fx-input')?.addEventListener(
+      'keydown',
+      () => {
+        const start = performance.now();
+        // The timer after the frame callback runs when that frame is done.
+        requestAnimationFrame(() => setTimeout(() => times.push(performance.now() - start), 0));
+      },
+      { capture: true },
+    );
   });
 }
 
-function report(name: string, f: Frames): void {
+async function keyTimes(page: Page): Promise<Stats> {
+  return stats(await page.evaluate(() => (window as Window & Recording).keyTimes ?? []));
+}
+
+function report(name: string, f: Stats, unit = 'frames'): void {
   const fmt = (n: number): string => n.toFixed(1);
-  console.log(`${name}: median ${fmt(f.median)} ms, p95 ${fmt(f.p95)} ms, worst ${fmt(f.worst)} ms over ${String(f.count)} frames`);
+  console.log(`${name}: median ${fmt(f.median)} ms, p95 ${fmt(f.p95)} ms, worst ${fmt(f.worst)} ms over ${String(f.count)} ${unit}`);
 }
 
 /** 60 fps: the typical frame is on time and at most one frame in twenty is dropped. */
-function expectSmooth(f: Frames): void {
+function expectSmooth(f: Stats): void {
   expect(f.count).toBeGreaterThan(10);
   expect(f.median).toBeLessThanOrEqual(FRAME * 1.1);
   expect(f.p95).toBeLessThanOrEqual(FRAME * 2 + 1);
@@ -113,19 +151,44 @@ test('50,000 options: opening and a jump to the end stay under 100 ms', async ({
   expect(end).toBeLessThan(100);
 });
 
+const QUERY = 'item 4999';
+const DELETE_QUERY = Array.from(QUERY, () => 'Backspace');
+/** The query is typed four times and deleted three times: 36 typed keys, 63 key presses. */
+const ROUNDS = 4;
+/** Fewer key presses than this say nothing about a 95th percentile. */
+const MIN_KEYS = 30;
+const KEY_DELAY_MS = 60;
+/**
+ * The limit for the answer to a key press, and for a single frame while typing: above 100 ms a
+ * user notices the wait. Every run prints what it measured, so the margin is in the log.
+ */
+const RESPONSE_BUDGET_MS = 100;
+
 test('50,000 options: typing a query never holds a frame for 100 ms', async ({ page, browserName }) => {
   await openFixture(page, `virtual&count=${String(COUNT)}`, { mode: 'production' });
   const input = page.locator('#fx-input');
   await input.click();
   await expect(page.locator('[role="option"]').first()).toBeVisible();
-  // Every keystroke filters and ranks all 50,000 labels again.
-  const result = await frames(page, () => input.pressSequentially('item 4999', { delay: 60 }));
+  await recordKeys(page);
+  // Every key press filters and ranks all 50,000 labels again, a deleted character as well.
+  const result = await frames(page, async () => {
+    for (let round = 0; round < ROUNDS; round += 1) {
+      await input.pressSequentially(QUERY, { delay: KEY_DELAY_MS });
+      if (round === ROUNDS - 1) break;
+      for (const key of DELETE_QUERY) await input.press(key, { delay: KEY_DELAY_MS });
+    }
+  });
+  const keys = await keyTimes(page);
   report('typing', result);
+  report('typing, key press to painted frame', keys, 'key presses');
   await expect(page.locator('[role="option"]').first()).toContainText('4999');
   expect(result.count).toBeGreaterThan(10);
   expect(result.median).toBeLessThanOrEqual(FRAME * 1.1);
-  expect(result.p95).toBeLessThan(100);
-  // A single worst frame is only a fair measure where the other workers of the run do not
-  // disturb it: Firefox paints at 120 Hz here and shows their load as one long frame.
-  if (browserName === 'chromium') expect(result.worst).toBeLessThan(100);
+  expect(result.p95).toBeLessThan(RESPONSE_BUDGET_MS);
+  // The statistical check: 19 of 20 key presses are on the screen within the budget.
+  expect(keys.count).toBeGreaterThanOrEqual(MIN_KEYS);
+  expect(keys.p95).toBeLessThan(RESPONSE_BUDGET_MS);
+  // A single worst frame is only a fair measure where nothing else disturbs it: Firefox paints
+  // at 120 Hz here and shows the load of the machine as one long frame.
+  if (browserName === 'chromium') expect(result.worst).toBeLessThan(RESPONSE_BUDGET_MS);
 });

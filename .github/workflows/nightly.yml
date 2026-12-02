@@ -1,0 +1,72 @@
+name: nightly
+
+# The property tests with a new random seed and many more generated cases than the gate runs.
+# The gate uses one fixed seed, so a pull request gets the same result for the same code. This
+# job is where new inputs are found: a red night opens an issue with the seed that repeats it.
+on:
+  schedule:
+    - cron: "23 2 * * *"
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: Seed to repeat, or "random" for a new one.
+        required: false
+        default: random
+        type: string
+      runs:
+        description: Generated cases per property.
+        required: false
+        default: "50000"
+        type: string
+
+permissions: {}
+
+jobs:
+  property:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      seed: ${{ steps.test.outputs.property-seed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # tests/global-setup.ts prints the seed and writes it to the outputs of this step.
+      - name: Property tests, random seed, high run count
+        id: test
+        env:
+          FC_SEED: ${{ inputs.seed || 'random' }}
+          FC_NUM_RUNS: ${{ inputs.runs || '50000' }}
+        run: pnpm exec vitest run
+
+  # A run started by hand reports to the person who started it, not to an issue.
+  report:
+    needs: property
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SEED: ${{ needs.property.outputs.seed }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          scripts/ci/open-issue.sh "Nightly property tests failed" "The nightly property tests failed on \`$GITHUB_SHA\`: $RUN_URL
+
+          Repeat it locally with \`FC_SEED=${SEED:-unknown} FC_NUM_RUNS=50000 pnpm test\`. The log of the run prints the counterexample and its path. The fix comes with the counterexample as a plain unit test."
