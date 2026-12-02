@@ -40,7 +40,7 @@ The three base budgets are raised and not met at their old values. What is left 
 
 The stylesheet is published without its comments and line breaks (`tsdown.config.ts`). The comments explain the rules to maintainers and were a quarter of the gzipped file. That keeps it under its 4,000 byte budget with the plain-colour fallback for browsers without `light-dark()`.
 
-## Addendum: the state reducer
+## Addendum: The state reducer
 
 `stateReducer` is a feature behind `birka/state-reducer`, with a budget of 2.4 kB (measured 2.23 kB). Inside the base it would have cost about 2.2 kB for every user: the function itself is one call, but keeping the events true to an overridden change (rebuilt `add`, `remove` and `change` events, announcements, undo steps, checks of what came back) is most of the code. The limit for the base was about 0.3 kB. The base passes the option on to the reducer configuration and names the missing import in development: 40 bytes in `birka` (17.84 kB of 18 kB) and 50 bytes in `birka/headless` (16.12 kB of 16.2 kB). No base budget moved.
 

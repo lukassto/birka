@@ -3,7 +3,8 @@ message: "Use sentence case in headings: '%s'."
 level: error
 scope: heading
 match: $sentence
-# No `indicators: ':'`: the docs keep lower case after a colon ("Warning: the input ...").
+indicators:
+  - ':'
 exceptions:
   - I
   - StrictMode
