@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TagsInput } from '../../src';
 import type { Tag } from '../../src';
+import { DEFAULTS } from '../../src/core';
 import { formatMessage } from '../../src/core/announce';
 import { de } from '../../src/locales/de';
 import { en } from '../../src/locales/en';
@@ -69,7 +70,7 @@ describe('messages', () => {
     render(<TagsInput aria-label="t" suggestions={['Apple']} />);
     await user.type(screen.getByRole('combobox'), 'kiwi');
     await user.click(screen.getByRole('option', { name: 'Add "kiwi"' }));
-    await flushLive(50);
+    await flushLive();
     expect(screen.getByRole('status')).toHaveTextContent('Created kiwi');
     expect(screen.getAllByRole('listitem')[0]).toHaveAttribute('data-created');
   });
@@ -105,14 +106,14 @@ describe('async status messages', () => {
     const status = screen.getByRole('status');
     await user.type(screen.getByRole('combobox'), 'q');
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(400);
+      await vi.advanceTimersByTimeAsync(DEFAULTS.announceDebounceMs + DEFAULTS.announceGapMs + 100);
     });
     expect(status).toHaveTextContent('Loading suggestions');
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1200);
     });
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(50);
+      await vi.advanceTimersByTimeAsync(DEFAULTS.announceGapMs + 50);
     });
     expect(status).toHaveTextContent('Suggestions could not be loaded');
     expect(status).not.toHaveTextContent('suggestion available');

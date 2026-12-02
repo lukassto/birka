@@ -84,13 +84,13 @@ describe('combobox contract', () => {
     const status = screen.getByRole('status');
     expect(status).toHaveAttribute('aria-live', 'polite');
     await user.type(input, 'one{Enter}');
-    await flushLive(50);
+    await flushLive();
     expect(status).toHaveTextContent('one added. 1 tag.');
     await user.type(input, 'two{Enter}');
-    await flushLive(50);
+    await flushLive();
     expect(status).toHaveTextContent('Maximum of 2 tags reached.');
     await user.click(screen.getByRole('button', { name: 'Remove one' }));
-    await flushLive(50);
+    await flushLive();
     expect(status).toHaveTextContent('one removed. 1 tag.');
   });
 

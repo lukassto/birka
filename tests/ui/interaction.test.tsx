@@ -131,7 +131,7 @@ describe('adding tags', () => {
     await user.type(input, 'd');
     expect(input).toHaveValue('');
     expect(input.closest('[data-ti-root]')).toHaveAttribute('data-max-reached');
-    await flushLive(50);
+    await flushLive();
     expect(screen.getByRole('status')).toHaveTextContent('Maximum of 3 tags reached.');
   });
 
@@ -427,11 +427,11 @@ describe('imperative handle and callbacks', () => {
     const input = screen.getByRole('combobox');
     const status = screen.getByRole('status');
     await user.type(input, 'a{Enter}');
-    await flushLive(50);
+    await flushLive();
     expect(status).toHaveTextContent('a added. 1 tag.');
     await user.click(screen.getByRole('button', { name: 'Remove a' }));
     await user.type(input, 'a{Enter}');
-    await flushLive(50);
+    await flushLive();
     expect(status).toHaveTextContent('a added. 1 tag.');
   });
 });

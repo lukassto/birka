@@ -13,6 +13,9 @@ test.beforeEach(async ({ page }) => {
 /** The paused clock must be ahead of the running one. A minute is far more than a spec takes. */
 const HOLD_AHEAD_MS = 60_000;
 
+/** Long enough for the live region to write its text, a third of the time a check takes. */
+const ANNOUNCE_MS = 300;
+
 /** Stops the timers of the page, so a check that starts now stays pending until `resume`. */
 async function holdChecks(page: Page): Promise<void> {
   await page.clock.pauseAt(Date.now() + HOLD_AHEAD_MS);
@@ -27,6 +30,7 @@ test('a tag waits as a pending chip, is announced, and joins the value when the 
   const pending = f.root.locator('[data-pending]');
   await expect(pending).toHaveText(/Vue/);
   await expect(pending).toHaveAttribute('aria-busy', 'true');
+  await page.clock.runFor(ANNOUNCE_MS);
   await expect(f.status).toHaveText('Checking Vue.');
   await expect(tagLabels(f)).toHaveText(['React', 'TypeScript']);
   await expect(eventLog(page)).toHaveCount(0);

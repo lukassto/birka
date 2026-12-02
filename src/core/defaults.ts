@@ -27,10 +27,11 @@ export const minLength = 1;
 export const debounceMs = 150;
 export const announceDebounceMs = 300;
 /**
- * Time in milliseconds the live region stays empty before identical text is set again. A timer,
- * not a frame: frames stop in a hidden tab and stall on a busy machine.
+ * Time in milliseconds the live region stays empty before a text is set. Screen readers need the
+ * empty state to speak identical text again. A timer, not a frame: frames stop in a hidden tab and
+ * stall on a busy machine.
  */
-export const announceRepeatMs = 100;
+export const announceGapMs = 100;
 export const cacheSize = 20;
 export const pageSize = 10;
 export const fuzzyMaxCandidates = 2000;
