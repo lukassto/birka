@@ -24,6 +24,8 @@ export interface FlowContext {
   info: TestInfo;
   /** Short reader name for attachments: voiceover, nvda, orca. */
   name: string;
+  /** False for a reader that names the active option without its position. Default: true. */
+  speaksPosition?: boolean;
   /** Asks the reader to describe the focused item again, where a reader has a command for it. */
   describeFocus?: () => Promise<void>;
 }

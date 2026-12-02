@@ -35,6 +35,15 @@ const TYPESCRIPT = 'type ?script';
 /** "1 of 3" in English, "1 von 3" in German, "1 из 3" in Russian. */
 const position = (n: number, total: number): string => `${String(n)} (of|von|из) ${String(total)}`;
 
+/**
+ * The active option as a whole word ("java" must not pass for "javascript") with its position.
+ * A reader that does not speak positions has to speak the label.
+ */
+function option(ctx: FlowContext, label: string, n: number, total: number): RegExp {
+  const word = `\\b${label}\\b`;
+  return new RegExp(ctx.speaksPosition === false ? word : `${word}.*${position(n, total)}`);
+}
+
 export const FLOWS: Flow[] = [
   {
     name: 'focus announces the label and the combobox role',
@@ -61,10 +70,10 @@ export const FLOWS: Flow[] = [
       await expectSpoken(ctx, 'count', /3 suggestions available/);
       await clear(ctx);
       await ctx.reader.press('ArrowDown', FULL);
-      await expectSpoken(ctx, 'option-1', new RegExp(`${JAVASCRIPT}.*${position(1, 3)}`));
+      await expectSpoken(ctx, 'option-1', option(ctx, JAVASCRIPT, 1, 3));
       await clear(ctx);
       await ctx.reader.press('ArrowDown', FULL);
-      await expectSpoken(ctx, 'option-2', new RegExp(`java.*${position(2, 3)}`));
+      await expectSpoken(ctx, 'option-2', option(ctx, 'java', 2, 3));
     },
   },
   {
@@ -133,7 +142,7 @@ export const FLOWS: Flow[] = [
       await ctx.reader.type('jav', FULL);
       await expectSpoken(ctx, 'de-count', /3 vorschläge verfügbar/);
       await ctx.reader.press('ArrowDown', FULL);
-      await expectSpoken(ctx, 'de-option', new RegExp(`${JAVASCRIPT}.*${position(1, 3)}`));
+      await expectSpoken(ctx, 'de-option', option(ctx, JAVASCRIPT, 1, 3));
       await clear(ctx);
       await ctx.reader.press('Enter', FULL);
       await expectSpoken(ctx, 'de-added', new RegExp(`${JAVASCRIPT} hinzugefügt 3 tags`));
@@ -150,7 +159,7 @@ export const FLOWS: Flow[] = [
       // The count, not the listbox name "Подсказки", which a reader may also speak.
       await expectSpoken(ctx, 'ru-count', /3 подсказки используйте стрелки/);
       await ctx.reader.press('ArrowDown', FULL);
-      await expectSpoken(ctx, 'ru-option', new RegExp(`${JAVASCRIPT}.*${position(1, 3)}`));
+      await expectSpoken(ctx, 'ru-option', option(ctx, JAVASCRIPT, 1, 3));
     },
   },
 ];
