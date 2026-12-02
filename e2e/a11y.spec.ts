@@ -1,6 +1,6 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { chooseTheme, control, gotoDemo, gotoPage, PAGES, playground, settle } from './helpers';
+import { scanWithAxe } from './support/axe';
 
 const SCHEMES = ['light', 'dark'] as const;
 /** Every kind of page: landing, prose, reference tables, live recipes, playground, changelog. */
@@ -23,7 +23,7 @@ for (const scheme of SCHEMES) {
         });
         await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
         await settle(page);
-        const results = await new AxeBuilder({ page }).analyze();
+        const results = await scanWithAxe(page);
         expect(results.violations).toEqual([]);
       });
     }
@@ -31,7 +31,7 @@ for (const scheme of SCHEMES) {
     test('page has no violations, popup closed (spec 67)', async ({ page }) => {
       await gotoDemo(page);
       await settle(page);
-      const results = await new AxeBuilder({ page }).analyze();
+      const results = await scanWithAxe(page);
       expect(results.violations).toEqual([]);
     });
 
@@ -42,7 +42,7 @@ for (const scheme of SCHEMES) {
       await f.input.pressSequentially('re');
       await expect(f.listbox).toBeVisible();
       await settle(page);
-      const results = await new AxeBuilder({ page }).analyze();
+      const results = await scanWithAxe(page);
       expect(results.violations).toEqual([]);
     });
 
@@ -51,7 +51,7 @@ for (const scheme of SCHEMES) {
       await control(page, 'RTL').check();
       await control(page, 'readOnly').check();
       await settle(page);
-      const results = await new AxeBuilder({ page }).analyze();
+      const results = await scanWithAxe(page);
       expect(results.violations).toEqual([]);
     });
 
@@ -59,7 +59,7 @@ for (const scheme of SCHEMES) {
       await gotoDemo(page);
       await control(page, 'disabled').check();
       await settle(page);
-      const results = await new AxeBuilder({ page }).analyze();
+      const results = await scanWithAxe(page);
       expect(results.violations).toEqual([]);
     });
   });
@@ -71,7 +71,17 @@ test.describe('forced theme through the toggle', () => {
     await chooseTheme(page, 'Dark');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await settle(page);
-      const results = await new AxeBuilder({ page }).analyze();
+    const results = await scanWithAxe(page);
     expect(results.violations).toEqual([]);
   });
+});
+
+// A wait that retries takes an accessibility snapshot in Playwright's script world, axe reads the
+// same element lists in the page's world: Firefox crashed the page on the second read.
+test('a whole-page scan between two accessibility snapshots keeps the page alive', async ({ page }) => {
+  await gotoPage(page, PAGES.keyboard);
+  const before = await page.locator('body').ariaSnapshot();
+  const results = await scanWithAxe(page);
+  expect(results.violations).toEqual([]);
+  expect(await page.locator('body').ariaSnapshot()).toBe(before);
 });

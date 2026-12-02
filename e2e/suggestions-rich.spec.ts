@@ -1,7 +1,7 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { field } from './helpers';
 import { mountFixture } from './support/fixture';
+import { scanWithAxe } from './support/axe';
 
 test.beforeEach(async ({ page }) => {
   await mountFixture(page, 'suggestions-app.tsx', 'SuggestionsFixture');
@@ -99,7 +99,7 @@ test('right to left: the icon side, the count side and mixed-direction text foll
   await expect(option.locator('[data-ti-option-label]')).toHaveAttribute('dir', 'auto');
   await expect(option.locator('bdi mark')).toHaveText('Rea');
   await expect(option).toHaveAccessibleDescription(/UI/);
-  const results = await new AxeBuilder({ page }).include('#rtl').analyze();
+  const results = await scanWithAxe(page, '#rtl');
   expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
 });
 
@@ -111,7 +111,7 @@ test('axe finds nothing in rich options and tags, in light and dark', async ({ p
     await f.input.fill('a');
     await f.input.press('ArrowDown');
     await expect(f.listbox).toBeVisible();
-    const results = await new AxeBuilder({ page }).include('#rich').analyze();
+    const results = await scanWithAxe(page, '#rich');
     expect(results.violations.map((v) => `${scheme} ${v.id}: ${v.help}`)).toEqual([]);
     await f.input.fill('');
     await f.input.press('Escape');

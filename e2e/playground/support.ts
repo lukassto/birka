@@ -1,8 +1,8 @@
-import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 import type { Field } from '../helpers';
 import { control, gotoDemo, playground, settle } from '../helpers';
+import { scanWithAxe } from '../support/axe';
 
 /** Opens the playground and switches the named checkbox controls on. */
 export async function openWith(page: Page, ...checks: string[]): Promise<Field> {
@@ -25,8 +25,7 @@ export const allOptions = (page: Page): Locator => page.locator('[data-ti-popup]
 /** axe on the whole page, or on the part of it that `scope` selects. */
 export async function expectNoAxeViolations(page: Page, scope?: string): Promise<void> {
   await settle(page);
-  const builder = new AxeBuilder({ page });
-  const results = await (scope ? builder.include(scope) : builder).analyze();
+  const results = await scanWithAxe(page, scope);
   expect(results.violations).toEqual([]);
 }
 
