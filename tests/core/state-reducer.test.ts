@@ -643,7 +643,8 @@ describe('withStateReducer: invariants', () => {
           state = next;
         }
       }),
-      { numRuns: 300 },
+      // At least 300 runs, more when FC_NUM_RUNS asks for more (preflight, nightly).
+      { numRuns: Math.max(300, fc.readConfigureGlobal().numRuns ?? 0) },
     );
   });
 });
