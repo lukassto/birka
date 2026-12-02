@@ -36,7 +36,9 @@ Set `E2E_PORT` to run any of them against a demo that is already being served on
 
 Matching is tolerant on purpose. Spoken phrases are lower-cased, punctuation is dropped, and position words accept `of`, `von` and `из`, because readers differ in commas and role words. Each flow stores the complete spoken phrase log as a test attachment and prints it.
 
-Projects per OS (`playwright.assistive.config.ts`): VoiceOver with WebKit and Chromium, NVDA with Chromium and Firefox, Orca with Firefox. Guidepup runs them serially and headed. The workflow `.github/workflows/assistive.yml` runs NVDA on `windows-2025`, Orca on `ubuntu-26.04` and VoiceOver on `macos-26` for changes under `src/` and `e2e/assistive/`, on demand and weekly. It sets the machine up with `guidepup setup --ci`, uploads the phrase logs and pins every action by commit SHA.
+A reader records speech only while a command captures it. The flows therefore run every key press with full capture, wrap the DOM focus in `reader.capture()`, and listen again while they wait for a phrase, so a debounced live region is heard. VoiceOver is asked for its last phrase and repeats it after a silent command: such a phrase from before a cleared log is dropped and can never satisfy the next check.
+
+Projects per OS (`playwright.assistive.config.ts`): VoiceOver with WebKit and Chromium, NVDA with Chromium and Firefox, Orca with Firefox. Guidepup runs them serially and headed. The workflow `.github/workflows/assistive.yml` runs NVDA on `windows-2025`, Orca on `ubuntu-26.04` and VoiceOver on `macos-26` for pull requests that change `src/`, `e2e/assistive/` or the workflow, on demand and every night. It is not part of the required `gate`, and a failed nightly run opens an issue or comments on the open one. It sets the machine up with `guidepup setup --ci`, runs Orca under `xvfb-run dbus-run-session`, uploads the phrase logs and pins every action by commit SHA.
 
 On a Mac, VoiceOver needs "Allow VoiceOver to be controlled with AppleScript" (VoiceOver Utility, General) and Accessibility permission for the terminal that runs the tests. `npx @guidepup/setup setup` can do this in one step.
 

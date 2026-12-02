@@ -1,9 +1,9 @@
 // Packs the tarball and verifies its contents against the package exports and an allowlist.
-import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { runTool } from './run-tool.mjs';
 
 const MAX_PACKED_BYTES = 150_000;
 const MAX_CSS_GZIP_BYTES = 4_000;
@@ -22,11 +22,9 @@ const dest = mkdtempSync(join(tmpdir(), 'birka-pack-'));
 const failures = [];
 
 try {
-  const out = execFileSync(
-    'npm',
-    ['pack', '--json', '--ignore-scripts', '--pack-destination', dest],
-    { encoding: 'utf8' },
-  );
+  const out = runTool('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', dest], {
+    encoding: 'utf8',
+  });
   const [info] = JSON.parse(out);
   const files = new Set(info.files.map((f) => f.path));
 

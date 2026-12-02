@@ -1,69 +1,27 @@
-import { expect, type Page, type TestInfo } from '@playwright/test';
 import { control, gotoDemo, playground } from '../helpers';
-
-/** What the three Guidepup screen readers share. */
-export interface Reader {
-  press(key: string): Promise<void>;
-  type(text: string): Promise<void>;
-  spokenPhraseLog(): Promise<string[]>;
-  clearSpokenPhraseLog(): Promise<void>;
-  navigateToWebContent(): Promise<void>;
-}
-
-interface FlowContext {
-  page: Page;
-  reader: Reader;
-  info: TestInfo;
-  /** Short reader name for attachments: voiceover, nvda, orca. */
-  name: string;
-}
+import { clear, expectSpoken, FULL, type FlowContext } from './speech';
 
 export interface Flow {
   name: string;
   run(ctx: FlowContext): Promise<void>;
 }
 
-/**
- * Tolerant normalisation: screen readers differ in punctuation, casing and spacing
- * ("JavaScript, 1 of 3" / "JavaScript 1 of 3"), and add their own role words.
- */
-const normalise = (text: string): string =>
-  text
-    .toLowerCase()
-    .replace(/[.,;:"'“”«»!]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-
-/** Everything the reader spoke since the last clear, normalised, as one string. */
-async function heard(reader: Reader): Promise<string> {
-  return normalise((await reader.spokenPhraseLog()).join(' | '));
-}
-
-/**
- * Waits until the spoken log matches. Speech is asynchronous, so this polls the log (one run,
- * no test retries). It also stores the full phrase log as an attachment, pass or fail.
- */
-async function expectSpoken(ctx: FlowContext, label: string, pattern: RegExp): Promise<void> {
-  try {
-    await expect.poll(() => heard(ctx.reader), { message: `${label}: spoken log should match ${String(pattern)}`, timeout: 15_000 }).toMatch(pattern);
-  } finally {
-    const log = await ctx.reader.spokenPhraseLog();
-    await ctx.info.attach(`${ctx.name}-${label}`, { body: JSON.stringify(log, null, 2), contentType: 'application/json' });
-    console.log(`[${ctx.name}] ${label}: ${JSON.stringify(log)}`);
-  }
-}
-
 async function start(ctx: FlowContext): Promise<ReturnType<typeof playground>> {
   await gotoDemo(ctx.page);
   await ctx.reader.navigateToWebContent();
-  const f = playground(ctx.page);
-  return f;
+  return playground(ctx.page);
 }
 
+/** Moves DOM focus into the field while the reader listens, so the focus announcement is recorded. */
+async function focusInput(ctx: FlowContext, f: ReturnType<typeof playground>): Promise<void> {
+  await ctx.reader.capture(() => f.input.focus(), FULL);
+}
+
+/** Opens the playground and focuses the field. The log then holds the focus announcement only. */
 async function focusField(ctx: FlowContext) {
   const f = await start(ctx);
-  await ctx.reader.clearSpokenPhraseLog();
-  await f.input.focus();
+  await clear(ctx);
+  await focusInput(ctx, f);
   return f;
 }
 
@@ -83,7 +41,7 @@ export const FLOWS: Flow[] = [
     name: 'typing announces the suggestion count',
     async run(ctx) {
       await focusField(ctx);
-      await ctx.reader.type('jav');
+      await ctx.reader.type('jav', FULL);
       await expectSpoken(ctx, 'count', /3 suggestions available/);
     },
   },
@@ -91,13 +49,13 @@ export const FLOWS: Flow[] = [
     name: 'arrow keys speak the option and its position',
     async run(ctx) {
       await focusField(ctx);
-      await ctx.reader.type('jav');
+      await ctx.reader.type('jav', FULL);
       await expectSpoken(ctx, 'count', /3 suggestions available/);
-      await ctx.reader.clearSpokenPhraseLog();
-      await ctx.reader.press('ArrowDown');
+      await clear(ctx);
+      await ctx.reader.press('ArrowDown', FULL);
       await expectSpoken(ctx, 'option-1', new RegExp(`javascript.*${position(1, 3)}`));
-      await ctx.reader.clearSpokenPhraseLog();
-      await ctx.reader.press('ArrowDown');
+      await clear(ctx);
+      await ctx.reader.press('ArrowDown', FULL);
       await expectSpoken(ctx, 'option-2', new RegExp(`java.*${position(2, 3)}`));
     },
   },
@@ -105,10 +63,10 @@ export const FLOWS: Flow[] = [
     name: 'Enter adds the tag and announces it with the tag count',
     async run(ctx) {
       await focusField(ctx);
-      await ctx.reader.type('jav');
-      await ctx.reader.press('ArrowDown');
-      await ctx.reader.clearSpokenPhraseLog();
-      await ctx.reader.press('Enter');
+      await ctx.reader.type('jav', FULL);
+      await ctx.reader.press('ArrowDown', FULL);
+      await clear(ctx);
+      await ctx.reader.press('Enter', FULL);
       await expectSpoken(ctx, 'added', /javascript added 3 tags/);
     },
   },
@@ -116,11 +74,11 @@ export const FLOWS: Flow[] = [
     name: 'Backspace selects the last tag, the second Backspace removes it',
     async run(ctx) {
       await focusField(ctx);
-      await ctx.reader.clearSpokenPhraseLog();
-      await ctx.reader.press('Backspace');
+      await clear(ctx);
+      await ctx.reader.press('Backspace', FULL);
       await expectSpoken(ctx, 'selected', /typescript selected press backspace again to remove/);
-      await ctx.reader.clearSpokenPhraseLog();
-      await ctx.reader.press('Backspace');
+      await clear(ctx);
+      await ctx.reader.press('Backspace', FULL);
       await expectSpoken(ctx, 'removed', /typescript removed 1 tag/);
     },
   },
@@ -129,10 +87,10 @@ export const FLOWS: Flow[] = [
     async run(ctx) {
       const f = await start(ctx);
       await control(ctx.page, 'maxTags').fill('3');
-      await f.input.focus();
-      await ctx.reader.clearSpokenPhraseLog();
-      await ctx.reader.type('rust');
-      await ctx.reader.press('Enter');
+      await focusInput(ctx, f);
+      await clear(ctx);
+      await ctx.reader.type('rust', FULL);
+      await ctx.reader.press('Enter', FULL);
       await expectSpoken(ctx, 'max', /maximum of 3 tags reached/);
     },
   },
@@ -142,17 +100,17 @@ export const FLOWS: Flow[] = [
       const f = await start(ctx);
       await control(ctx.page, 'suggestions').selectOption('async');
       await control(ctx.page, /Latency/).fill('1500');
-      await f.input.focus();
-      await ctx.reader.clearSpokenPhraseLog();
-      await ctx.reader.type('re');
+      await focusInput(ctx, f);
+      await clear(ctx);
+      await ctx.reader.type('re', FULL);
       await expectSpoken(ctx, 'loading', /loading suggestions/);
       await expectSpoken(ctx, 'loaded', /suggestions? available/);
 
       await control(ctx.page, /Latency/).fill('0');
       await control(ctx.page, 'Fail requests').check();
-      await f.input.focus();
-      await ctx.reader.clearSpokenPhraseLog();
-      await ctx.reader.type('py');
+      await focusInput(ctx, f);
+      await clear(ctx);
+      await ctx.reader.type('py', FULL);
       await expectSpoken(ctx, 'error', /suggestions could not be loaded/);
     },
   },
@@ -161,14 +119,14 @@ export const FLOWS: Flow[] = [
     async run(ctx) {
       const f = await start(ctx);
       await control(ctx.page, 'locale').selectOption('de');
-      await f.input.focus();
-      await ctx.reader.clearSpokenPhraseLog();
-      await ctx.reader.type('jav');
+      await focusInput(ctx, f);
+      await clear(ctx);
+      await ctx.reader.type('jav', FULL);
       await expectSpoken(ctx, 'de-count', /3 vorschläge verfügbar/);
-      await ctx.reader.press('ArrowDown');
+      await ctx.reader.press('ArrowDown', FULL);
       await expectSpoken(ctx, 'de-option', new RegExp(`javascript.*${position(1, 3)}`));
-      await ctx.reader.clearSpokenPhraseLog();
-      await ctx.reader.press('Enter');
+      await clear(ctx);
+      await ctx.reader.press('Enter', FULL);
       await expectSpoken(ctx, 'de-added', /javascript hinzugefügt 3 tags/);
     },
   },
@@ -177,11 +135,12 @@ export const FLOWS: Flow[] = [
     async run(ctx) {
       const f = await start(ctx);
       await control(ctx.page, 'locale').selectOption('ru');
-      await f.input.focus();
-      await ctx.reader.clearSpokenPhraseLog();
-      await ctx.reader.type('jav');
-      await expectSpoken(ctx, 'ru-count', /подсказ/);
-      await ctx.reader.press('ArrowDown');
+      await focusInput(ctx, f);
+      await clear(ctx);
+      await ctx.reader.type('jav', FULL);
+      // The count, not the listbox name "Подсказки", which a reader may also speak.
+      await expectSpoken(ctx, 'ru-count', /3 подсказки используйте стрелки/);
+      await ctx.reader.press('ArrowDown', FULL);
       await expectSpoken(ctx, 'ru-option', new RegExp(`javascript.*${position(1, 3)}`));
     },
   },
