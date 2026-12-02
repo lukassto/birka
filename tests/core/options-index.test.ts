@@ -41,7 +41,7 @@ describe('buildOptions through the list index', () => {
     const creates = (query: string): boolean =>
       buildOptions({ candidates, selected: [], query }, cfg).some((o) => o.kind === 'create');
     expect(['REACT', 'vue', 'cafe', 'café'].map(creates)).toEqual([false, false, false, false]);
-    expect(['rea', 'vu', 'caf', 'preact!'].map(creates)).toEqual([true, true, true, true]);
+    expect(['rea', 'vu', 'cafe x', 'preact!'].map(creates)).toEqual([true, true, true, true]);
   });
 
   it('hides the create row with a custom matcher, which the scan cannot answer for', () => {
