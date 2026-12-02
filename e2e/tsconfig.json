@@ -1,6 +1,6 @@
 {
   "extends": "../tsconfig.json",
   "compilerOptions": { "types": ["node"], "noEmit": true },
-  "include": ["./**/*.ts", "../playwright.config.ts", "../playwright.assistive.config.ts", "../playwright.touch.config.ts", "../scripts/record-demo.ts"],
+  "include": ["./**/*.ts", "../playwright.config.ts", "../playwright.assistive.config.ts", "../playwright.touch.config.ts", "../playwright.perf.config.ts", "../scripts/record-demo.ts"],
   "exclude": []
 }

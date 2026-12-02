@@ -14,7 +14,6 @@ export const FULL_JOBS = ['check', DOCS_JOB, 'react-18', 'e2e', PROPERTY_JOB];
 
 /** Runs per property in the high-run pass. CI itself keeps the fast-check default of 100. */
 export const PROPERTY_RUNS = 5_000;
-export const MAX_SEED = 0x7fff_ffff;
 
 /** Node major inside the container. CI checks 22 and 24: `--node 22` runs the other one. */
 export const CONTAINER_NODE = '24';

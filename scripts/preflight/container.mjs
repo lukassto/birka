@@ -40,7 +40,8 @@ export function dockerAvailable() {
 
 /** Returns the result rows of the jobs, or one failed row when the container did not get there. */
 export function runInContainer({ image, node, pnpm, jobs, seed, tarPath, workDir }) {
-  const env = { CI: 'true', FC_SEED: seed, PREFLIGHT_NODE: node, PREFLIGHT_PNPM: pnpm };
+  const given = seed === undefined ? {} : { FC_SEED: seed };
+  const env = { CI: 'true', ...given, PREFLIGHT_NODE: node, PREFLIGHT_PNPM: pnpm };
   const flags = Object.entries({ ...env, PREFLIGHT_JOBS: jobs.join(',') }).flatMap(
     ([key, value]) => ['-e', `${key}=${value}`],
   );

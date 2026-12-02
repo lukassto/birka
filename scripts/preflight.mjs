@@ -1,6 +1,5 @@
 // pnpm preflight: repeats the CI gate in a clean room before anything is pushed.
 // See CONTRIBUTING.md, "Preflight". Fast by default, `--full` adds the browsers in Linux.
-import { randomInt } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -29,8 +28,10 @@ const { values: options } = parseArgs({
 const banner = (text) => console.warn(`\n${'!'.repeat(78)}\n${text}\n${'!'.repeat(78)}\n`);
 const root = join(import.meta.dirname, '..');
 const workDir = mkdtempSync(join(tmpdir(), 'birka-preflight-'));
-const seed = process.env.FC_SEED ?? String(randomInt(config.MAX_SEED));
-const env = { ...process.env, CI: 'true', FC_SEED: seed };
+// The property tests use the fixed seed of the gate (tests/support/property-settings.ts) unless
+// FC_SEED is given, so the preflight tests the same generated cases as CI.
+const seed = process.env.FC_SEED;
+const env = { ...process.env, CI: 'true' };
 const names = options.jobs?.split(',') ?? (options.full ? config.FULL_JOBS : config.FAST_JOBS);
 const here = `${process.platform} ${process.arch}, Node ${process.version}`;
 
@@ -81,7 +82,10 @@ function host() {
     platform: [local.length > 0 ? `host (${here}) for ${local.join(', ')}` : '', where]
       .filter(Boolean)
       .join('; '),
-    'property seed': `${seed}, repeat a failed test with FC_SEED=${seed} pnpm test`,
+    'property seed':
+      seed === undefined
+        ? 'the fixed seed of the gate, printed in the first lines of every test step'
+        : `${seed}, repeat a failed test with FC_SEED=${seed} pnpm test`,
   });
 }
 

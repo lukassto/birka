@@ -1,8 +1,10 @@
 name: nightly
 
-# The property tests with many more generated cases than a pull request can afford. Not part of
-# the gate: a pull request runs 100 cases per property with a random seed that the log prints.
-# A red night opens an issue with the seed, so the case can be repeated on any machine.
+# The property tests with a new random seed and many more generated cases than a pull request
+# can afford. Not part of the gate: a pull request runs 100 cases per property with the fixed seed
+# of tests/support/property-settings.ts, so it gets the same result for the same code. This job
+# is where new inputs are found. A red night opens an issue with the seed, so the case can be
+# repeated on any machine.
 on:
   schedule:
     - cron: "23 2 * * *"

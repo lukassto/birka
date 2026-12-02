@@ -42,4 +42,4 @@ Put `setScrollElement` as `ref` on the element that scrolls, `listRef` and `list
 
 ## What to expect
 
-Scrolling and holding an arrow key stay at 60 frames per second with 50,000 options in Chromium, Firefox and WebKit (`e2e/popup-virtual-perf.spec.ts`). Matching still looks at every suggestion on each key press. For much larger sets, [load suggestions from a server](async-suggestions.md).
+Scrolling and holding an arrow key stay at 60 frames per second with 50,000 options in Chromium, Firefox and WebKit (`e2e/perf/popup-virtual.perf.ts`). Matching still looks at every suggestion on each key press. For much larger sets, [load suggestions from a server](async-suggestions.md).

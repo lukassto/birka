@@ -25,7 +25,7 @@ export const FACTS = [
   },
   { value: '0', label: 'Runtime dependencies. React is the only peer' },
   { value: '3', label: 'Browser engines in the end-to-end suite' },
-  // Asserted by e2e/popup-virtual-perf.spec.ts: with 50,000 options the median frame stays within
+  // Asserted by e2e/perf/popup-virtual.perf.ts: with 50,000 options the median frame stays within
   // one 60 Hz frame while scrolling and while holding ArrowDown, in all three engines.
   { value: '50,000', label: 'Options the windowed list scrolls at 60 frames per second in Chromium, Firefox and WebKit' },
 ] as const;
