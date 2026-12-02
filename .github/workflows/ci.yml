@@ -1,8 +1,10 @@
 name: ci
 
 # Pull requests into any branch run the gate. The ruleset for main requires the `gate` job, so
-# nothing reaches main without it. The run on main after a merge keeps the caches warm and shows
-# the state of the branch.
+# nothing reaches main without it. The run on main after a merge repeats the cheap checks. The
+# slow end-to-end suite is not repeated there: the pull request already ran it. On a pull request
+# it runs only when something it tests changed, and in Chromium only. The nightly workflow
+# e2e-full.yml runs all three browsers and the frame time specs.
 on:
   pull_request:
   push:
@@ -19,6 +21,40 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Decides whether the end-to-end suite is needed for this pull request. The list of changed
+  # files comes from the API, so no checkout is needed. Everything but a pull request skips it.
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      e2e: ${{ steps.filter.outputs.e2e }}
+    steps:
+      - id: filter
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if [ "$EVENT" != pull_request ]; then
+            echo "e2e=false" >> "$GITHUB_OUTPUT"
+            echo "not a pull request: no end-to-end run"
+            exit 0
+          fi
+          files="$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER/files" --paginate --jq '.[].filename')"
+          printf 'changed files:\n%s\n' "$files"
+          if printf '%s\n' "$files" | grep -Eq '^(src/|demo/|e2e/|scripts/|playwright\.config\.ts$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|tsdown\.config\.ts$|\.github/workflows/ci\.yml$)'; then
+            echo "e2e=true" >> "$GITHUB_OUTPUT"
+            echo "something the end-to-end suite tests changed: run it"
+          else
+            echo "e2e=false" >> "$GITHUB_OUTPUT"
+            echo "nothing the end-to-end suite tests changed: skip it"
+          fi
+
   check:
     name: check (node ${{ matrix.node }})
     runs-on: ubuntu-latest
@@ -77,7 +113,10 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
 
+  # Chromium only, and only when `changes` says so. All three browsers run nightly (e2e-full.yml).
   e2e:
+    needs: changes
+    if: needs.changes.outputs.e2e == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -95,11 +134,8 @@ jobs:
       # The demo packs the library and installs the tarball itself (demo/scripts/install-packed.mjs),
       # so the end-to-end tests run against the files users install.
       - run: pnpm demo:build
-      - run: pnpm exec playwright install --with-deps
-      - run: pnpm e2e --grep-invert popup-virtual-perf
-      # Frame times need a quiet machine: these specs run alone, after the others.
-      - name: Frame time specs, one worker
-        run: pnpm e2e --grep popup-virtual-perf --workers=1
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm e2e --project=chromium --grep-invert popup-virtual-perf
       # Traces of failed tests (trace: retain-on-failure), so a red run can be diagnosed.
       - name: Upload traces of failed tests
         if: failure()
@@ -158,19 +194,23 @@ jobs:
 
   gate:
     if: always()
-    needs: [check, react-18, e2e, audit, docs]
+    needs: [changes, check, react-18, e2e, audit, docs]
     runs-on: ubuntu-latest
     permissions: {}
     steps:
       - env:
           CHECK_RESULT: ${{ needs.check.result }}
           REACT18_RESULT: ${{ needs.react-18.result }}
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          E2E_NEEDED: ${{ needs.changes.outputs.e2e }}
           E2E_RESULT: ${{ needs.e2e.result }}
           AUDIT_RESULT: ${{ needs.audit.result }}
           DOCS_RESULT: ${{ needs.docs.result }}
         run: |
           test "$CHECK_RESULT" = success
           test "$REACT18_RESULT" = success
-          test "$E2E_RESULT" = success
+          test "$CHANGES_RESULT" = success
+          # Skipped is fine when the suite was not needed, and only then.
+          if [ "$E2E_NEEDED" = true ]; then test "$E2E_RESULT" = success; else test "$E2E_RESULT" = skipped; fi
           test "$AUDIT_RESULT" = success
           test "$DOCS_RESULT" = success
