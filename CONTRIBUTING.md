@@ -7,10 +7,11 @@ Thanks for helping. birka is a form control that people rely on with a keyboard 
 ```sh
 node --version        # a current 22 or 24
 corepack enable       # picks the pnpm version from package.json
-pnpm install
+pnpm install          # also installs the git hooks
 pnpm check
-uvx pre-commit install --hook-type pre-commit --hook-type commit-msg --hook-type pre-push   # or: prek install
 ```
+
+`pnpm install` installs the pre-commit, commit-msg and pre-push hooks of `.pre-commit-config.yaml` when `prek`, `pre-commit` or `uvx` is on your path. It prints one line when it cannot, and the install still succeeds. `pnpm hooks:install` installs them by hand and fails with the reason. The plain command is `uvx pre-commit install --hook-type pre-commit --hook-type commit-msg --hook-type pre-push`, or `prek install`. Every clone and every git worktree with its own hooks directory needs them: the hooks run the spell check, the secret scan, the formatter and commitlint, which CI repeats, and the pre-push hook runs the [preflight](#preflight). Do not skip them with `--no-verify`.
 
 Use the latest patch release of Node 22 or 24. The published package supports Node 22 and newer, but the website under `demo/` is built with Astro, which needs Node 22.23.4 or newer, and `pnpm lint:demo` and `pnpm check:all` run it.
 
@@ -44,7 +45,7 @@ pnpm e2e
 
 The frame time specs (`e2e/popup-virtual-perf.spec.ts`) need a quiet machine. CI runs them alone with one worker, after the other specs. If they fail locally while the machine is busy, run `pnpm e2e --grep popup-virtual-perf --workers=1`.
 
-The prose checks of the `docs` job use tools outside of pnpm: `vale README.md CONTRIBUTING.md SECURITY.md SUPPORT.md docs`, `typos` and `lychee --offline --include-fragments README.md docs`.
+`pnpm check:docs` runs the `docs` job of CI: the dash rule, `vale README.md CONTRIBUTING.md SECURITY.md SUPPORT.md docs`, `typos` and `lychee --offline --include-fragments README.md docs`. These tools live outside of pnpm. Vale and typos run through `uvx` when they are not installed. lychee has to be installed, and the command names the step as skipped when it is missing. It checks the working tree as it is, while `pnpm preflight` runs the same job in a clean checkout.
 
 ## Preflight
 
@@ -73,7 +74,7 @@ Every test run picks one random seed for all fast-check properties and prints it
 
 ### Is it a hook?
 
-Yes. The pre-push hook runs the fast variant on every `git push`. Install the hooks once per clone with the command under [Setup](#setup). Run `pnpm preflight --full` yourself before a pull request that touches `src/`, `demo/` or `e2e/`.
+Yes. The pre-push hook runs the fast variant on every `git push`. `pnpm install` installs it with the other hooks, see [Setup](#setup). Run `pnpm preflight --full` yourself before a pull request that touches `src/`, `demo/` or `e2e/`.
 
 ## Rules
 
