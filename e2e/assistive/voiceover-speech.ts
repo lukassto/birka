@@ -84,7 +84,11 @@ export function sampled(voiceOver: VoiceOverPlaywright): SampledVoiceOver {
 
   return {
     press: (key) => during(() => voiceOver.press(key, OFF)),
-    type: (text) => during(() => voiceOver.type(text, OFF)),
+    // One character at a time, with a pause to listen: the count after "ja" and after "jav" is the
+    // same text, and VoiceOver does not always announce an unchanged live region again.
+    async type(text) {
+      for (const character of text) await during(() => voiceOver.type(character, OFF));
+    },
     capture: (action) => during(action),
     describeItem: () => during(() => voiceOver.perform(voiceOver.keyboardCommands.describeItem, OFF)),
     spokenPhraseLog: () => Promise.resolve([...log]),
