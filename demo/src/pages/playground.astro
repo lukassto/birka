@@ -1,0 +1,25 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import PageIntro from '../components/PageIntro.astro';
+import { Playground } from '../islands/Playground.tsx';
+import '../styles/playground.css';
+---
+
+<StarlightPage
+  frontmatter={{
+    title: 'Playground',
+    description: 'Change the props of the birka tags input and watch the component, its events and the matching JSX.',
+    template: 'splash',
+    tableOfContents: false,
+  }}
+>
+  <div class="not-content">
+    <PageIntro
+      title="Playground"
+      lead="Every control maps to a prop. Change them while you type: the component keeps its state, and the JSX below always matches what you see."
+    />
+    <div class="wrap">
+      <Playground client:load />
+    </div>
+  </div>
+</StarlightPage>

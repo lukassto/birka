@@ -1,0 +1,73 @@
+name: verify-release
+
+# Checks a published version from the outside, the way a user installs it:
+# the registry has it, signatures and provenance verify, the tarball holds only
+# the allow-listed files, and a fresh project can import it and render on the server.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag, for example v1.2.3
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, for example v1.2.3
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Published package installs, verifies and renders
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Not a release tag: $TAG" >&2
+            exit 1
+          fi
+          VERSION="${TAG#v}"
+          # The registry can lag behind the publish by a short time. At most nine tries.
+          found=no
+          for _ in 1 2 3 4 5 6 7 8 9; do
+            if npm view "birka@$VERSION" version >/dev/null 2>&1; then found=yes; break; fi
+            sleep 20
+          done
+          test "$found" = yes
+          mkdir smoke && cd smoke
+          npm init -y >/dev/null
+          npm pkg set type=module >/dev/null
+          npm install "birka@$VERSION" react react-dom
+          npm audit signatures
+          # The tarball holds only what the allow-list says.
+          npm pack "birka@$VERSION" --silent
+          if tar -tzf birka-*.tgz | grep -E '^package/(src|tests|demo|docs|\.github|e2e)/'; then
+            echo "Tarball contains development files." >&2
+            exit 1
+          fi
+          cat > smoke.mjs <<'JS'
+          import { createElement } from "react";
+          import { renderToString } from "react-dom/server";
+          import { TagsInput } from "birka";
+
+          const html = renderToString(
+            createElement(TagsInput, { "aria-label": "Smoke", defaultValue: ["a", "b"] }),
+          );
+          if (!html.includes("role=\"combobox\"")) {
+            throw new Error("server render did not produce a combobox");
+          }
+          console.log("server render ok");
+          JS
+          node smoke.mjs

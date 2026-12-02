@@ -1,0 +1,10 @@
+---
+import { keyHtml } from '../lib/keys.ts';
+
+interface Props {
+  /** A key name from lib/keys.ts, or a literal such as a letter. */
+  name: string;
+}
+---
+
+<Fragment set:html={keyHtml(Astro.props.name)} />

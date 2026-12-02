@@ -1,0 +1,74 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { href } from '../../config/site.ts';
+import { sidebar } from '../../config/sidebar.ts';
+
+const groups = sidebar.flatMap((entry) => ('items' in entry ? [entry] : []));
+---
+
+<StarlightPage
+  frontmatter={{
+    title: 'Documentation',
+    description: 'Guides, reference and recipes for birka, a tags input with autocomplete for React.',
+    tableOfContents: false,
+  }}
+>
+  <p>
+    birka is a tags input with autocomplete for React, built on the WAI-ARIA combobox pattern. New here? Start with
+    <a href={href('/docs/getting-started/')}>Getting started</a>: it takes about ten minutes.
+  </p>
+  <div class="not-content overview">
+    {
+      groups.map((group) => (
+        <section aria-labelledby={`group-${group.label}`}>
+          <h2 id={`group-${group.label}`}>{group.label}</h2>
+          <ul>
+            {group.items.map((item) => (
+              <li>
+                <a href={href(item.link)}>{item.label}</a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))
+    }
+  </div>
+</StarlightPage>
+
+<style>
+  .overview {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: var(--space-6) var(--space-5);
+    margin-top: var(--space-6);
+  }
+
+  h2 {
+    margin: 0 0 var(--space-2);
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--border-subtle);
+    font-size: var(--text-sm);
+    font-weight: 550;
+    color: var(--text-tertiary);
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  a {
+    display: flex;
+    align-items: center;
+    min-height: 2rem;
+    font-size: var(--text-base);
+    font-weight: 500;
+    color: var(--text-primary);
+    text-decoration: none;
+  }
+
+  a:hover {
+    color: var(--accent-text);
+  }
+</style>

@@ -1,0 +1,36 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import Forms from '../components/landing/Forms.astro';
+import Hero from '../components/landing/Hero.astro';
+import Keyboard from '../components/landing/Keyboard.astro';
+import Layers from '../components/landing/Layers.astro';
+import Theming from '../components/landing/Theming.astro';
+import Verified from '../components/landing/Verified.astro';
+import { SITE } from '../config/site.ts';
+---
+
+<StarlightPage
+  frontmatter={{
+    title: "Tags input with autocomplete for React",
+    description: SITE.description,
+    template: 'splash',
+    tableOfContents: false,
+    pagefind: false,
+  }}
+>
+  <div class="not-content landing">
+    <Hero />
+    <Keyboard />
+    <Forms />
+    <Theming />
+    <Layers />
+    <Verified />
+  </div>
+</StarlightPage>
+
+<style>
+  /* The glow behind the hero may reach past the column, never past the page. */
+  .landing {
+    overflow-x: clip;
+  }
+</style>

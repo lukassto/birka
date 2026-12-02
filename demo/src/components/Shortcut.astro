@@ -1,0 +1,10 @@
+---
+import { shortcutHtml } from '../lib/keys.ts';
+
+interface Props {
+  /** Keys pressed together, for example `['Mod', 'V']`. `Mod` is Command or Control. */
+  keys: readonly string[];
+}
+---
+
+<Fragment set:html={shortcutHtml(Astro.props.keys)} />

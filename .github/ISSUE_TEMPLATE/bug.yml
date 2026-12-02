@@ -1,0 +1,46 @@
+name: Bug report
+description: Something does not behave as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Do not paste real secrets or personal data.
+        A minimal reproduction (a StackBlitz or a repository link) helps most.
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How can we reproduce it?
+      description: Steps, or a link to a minimal reproduction.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: birka version
+    validations:
+      required: true
+  - type: input
+    id: react
+    attributes:
+      label: React version and framework
+      description: For example React 19.2 with Next.js 16.
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Browser, operating system, input method
+      description: Include assistive technology or an IME if it matters, for example VoiceOver on Safari or a Japanese IME.

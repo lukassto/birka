@@ -1,0 +1,37 @@
+---
+/**
+ * The logo lockup, inlined from assets/logo/ (see src/config/brand.ts). It is drawn in
+ * currentColor, so it takes the text colour of the active theme: one piece of markup with fixed
+ * dimensions, no request, no flash and no layout shift.
+ */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { BRAND_DIR, LOCKUP } from '../config/brand.ts';
+
+const svg = readFileSync(resolve(process.cwd(), '..', BRAND_DIR, LOCKUP.file), 'utf8').replace(
+  '<svg ',
+  '<svg aria-hidden="true" focusable="false" ',
+);
+---
+
+<span class="wordmark" translate="no" style={`--lockup-ratio: ${LOCKUP.width / LOCKUP.height}`}>
+  <Fragment set:html={svg} />
+  <span class="sr-only">birka</span>
+</span>
+
+<style>
+  /* 22px tall: the wordmark then has the cap height of 17px text. */
+  .wordmark {
+    --lockup-h: 1.375rem;
+    display: block;
+    width: calc(var(--lockup-h) * var(--lockup-ratio));
+    height: var(--lockup-h);
+    color: var(--text-primary);
+  }
+
+  .wordmark :global(svg) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+</style>

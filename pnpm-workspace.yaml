@@ -1,0 +1,23 @@
+packages:
+  - 'demo'
+minimumReleaseAgeExclude:
+  - '@testing-library/user-event@14.6.14'
+  - globals@17.15.0
+  - globster@1.0.0
+  - knip@6.50.0
+  - rolldown-plugin-dts@0.30.3
+  - tsdown@0.23.8
+  - vite@8.4.1
+  - '@vitejs/plugin-react@6.3.1'
+  - '@playwright/test@1.65.2'
+  - playwright-core@1.65.2
+  - playwright@1.65.2
+# Dev-only transitive fixes (Stryker, type-coverage) until their parents bump them.
+overrides:
+  qs: '>=6.16.1'
+  minimatch@10: '>=11.0.8'
+# ffmpeg-static arrives through @guidepup/setup (screen reader recording). Its install script
+# downloads a binary nobody here uses: recordings are assembled with Pillow. Not running it also
+# keeps `pnpm install` free of ignored-build errors.
+allowBuilds:
+  ffmpeg-static: false

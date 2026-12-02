@@ -1,0 +1,18 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignoreDependencies": ["@commitlint/cli", "axe-core"],
+  "workspaces": {
+    ".": {
+      "entry": ["e2e/**/*.{spec,sr}.ts", "scripts/*.{mjs,ts}"],
+      "project": ["src/**", "tests/**", "e2e/**", "scripts/**"]
+    },
+    "demo": {
+      "entry": [
+        "scripts/*.{mjs,ts}",
+        "src/components/{Kbd,Sidebar,MobileMenuFooter,Footer,Head}.astro"
+      ],
+      "project": ["src/**", "scripts/**"],
+      "ignoreDependencies": ["@fontsource-variable/geist", "@fontsource-variable/geist-mono"]
+    }
+  }
+}

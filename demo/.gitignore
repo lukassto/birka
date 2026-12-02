@@ -1,0 +1,14 @@
+# Generated at build time
+src/data/measured.json
+src/content/docs
+dist
+.astro
+# Copied from ../assets/logo at build time (src/config/brand.ts)
+public/favicon.svg
+public/favicon.ico
+public/apple-touch-icon.png
+public/icon-192.png
+public/icon-512.png
+public/maskable-512.png
+public/social-preview.png
+public/site.webmanifest

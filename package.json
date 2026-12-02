@@ -1,39 +1,184 @@
 {
-  "name": "autocomplete-tags-input",
-  "version": "0.1.0",
-  "private": true,
-  "dependencies": {
-    "@testing-library/jest-dom": "^5.12.0",
-    "@testing-library/react": "^11.2.7",
-    "@testing-library/user-event": "^12.8.3",
-    "node-sass": "^6.0.0",
-    "react": "^17.0.2",
-    "react-dom": "^17.0.2",
-    "react-scripts": "4.0.3",
-    "web-vitals": "^1.1.2"
+  "name": "birka",
+  "version": "0.0.0",
+  "description": "Accessible tags input for React with autocomplete, paste splitting and native form support.",
+  "keywords": [
+    "react",
+    "tags",
+    "tags-input",
+    "autocomplete",
+    "combobox",
+    "a11y"
+  ],
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lukassto/birka.git"
   },
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./headless": {
+      "types": "./dist/headless.d.ts",
+      "default": "./dist/headless.js"
+    },
+    "./core": {
+      "types": "./dist/core.d.ts",
+      "default": "./dist/core.js"
+    },
+    "./reorder": {
+      "types": "./dist/reorder.d.ts",
+      "default": "./dist/reorder.js"
+    },
+    "./history": {
+      "types": "./dist/history.d.ts",
+      "default": "./dist/history.js"
+    },
+    "./async-validate": {
+      "types": "./dist/async-validate.d.ts",
+      "default": "./dist/async-validate.js"
+    },
+    "./virtual": {
+      "types": "./dist/virtual.d.ts",
+      "default": "./dist/virtual.js"
+    },
+    "./groups": {
+      "types": "./dist/groups.d.ts",
+      "default": "./dist/groups.js"
+    },
+    "./portal": {
+      "types": "./dist/portal.d.ts",
+      "default": "./dist/portal.js"
+    },
+    "./state-reducer": {
+      "types": "./dist/state-reducer.d.ts",
+      "default": "./dist/state-reducer.js"
+    },
+    "./locales/en": {
+      "types": "./dist/locales/en.d.ts",
+      "default": "./dist/locales/en.js"
+    },
+    "./locales/de": {
+      "types": "./dist/locales/de.d.ts",
+      "default": "./dist/locales/de.js"
+    },
+    "./locales/ru": {
+      "types": "./dist/locales/ru.d.ts",
+      "default": "./dist/locales/ru.js"
+    },
+    "./styles.css": "./dist/styles.css",
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "NOTICE",
+    "CHANGELOG.md"
+  ],
+  "peerDependencies": {
+    "react": "^18.2.0 || ^19.0.0",
+    "react-dom": "^18.2.0 || ^19.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "packageManager": "pnpm@12.25.1",
   "scripts": {
-    "start": "react-scripts start",
-    "build": "react-scripts build",
-    "test": "react-scripts test",
-    "eject": "react-scripts eject"
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit && tsc -p e2e --noEmit",
+    "typecheck:demo": "tsc -p demo --noEmit",
+    "type-coverage": "type-coverage",
+    "lint": "eslint . --ignore-pattern 'demo/**'",
+    "lint:demo": "eslint demo",
+    "format": "prettier --check .",
+    "format:write": "prettier --write .",
+    "test": "vitest run --coverage",
+    "test:watch": "vitest",
+    "publint": "publint --strict",
+    "attw": "attw --pack . --profile esm-only --exclude-entrypoints ./styles.css",
+    "size": "size-limit",
+    "knip": "knip --workspace .",
+    "knip:all": "knip",
+    "directives": "node scripts/check-directives.mjs",
+    "pack:check": "node scripts/pack-check.mjs",
+    "prepack": "pnpm build",
+    "check": "pnpm lint && pnpm format && pnpm typecheck && pnpm type-coverage && pnpm test && pnpm build && pnpm directives && pnpm publint && pnpm attw && pnpm size && pnpm knip && pnpm pack:check",
+    "check:all": "pnpm check && pnpm lint:demo && pnpm typecheck:demo && pnpm knip:all",
+    "mutation": "stryker run",
+    "e2e": "playwright test",
+    "e2e:ime": "playwright test e2e/ime.spec.ts e2e/ime-cdp.spec.ts",
+    "e2e:touch": "playwright test -c playwright.touch.config.ts",
+    "e2e:assistive": "playwright test -c playwright.assistive.config.ts",
+    "e2e:assistive:model": "playwright test e2e/a11y-tree.spec.ts e2e/assistive/flows-live-region.spec.ts",
+    "demo:dev": "pnpm --filter birka-demo dev",
+    "demo:build": "pnpm --filter birka-demo build",
+    "demo:record": "node scripts/record-demo.ts"
   },
-  "eslintConfig": {
-    "extends": [
-      "react-app",
-      "react-app/jest"
+  "devDependencies": {
+    "@arethetypeswrong/cli": "0.18.5",
+    "@axe-core/playwright": "4.14.1",
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "@eslint/js": "10.0.1",
+    "@guidepup/guidepup": "^0.40.0",
+    "@guidepup/playwright": "^0.21.0",
+    "@guidepup/setup": "^0.29.3",
+    "@playwright/test": "1.65.2",
+    "@size-limit/preset-small-lib": "14.3.0",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/jest-dom": "8.0.0",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.14",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "axe-core": "4.14.1",
+    "eslint": "10.16.0",
+    "eslint-plugin-jsx-a11y": "6.10.2",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "fast-check": "4.11.0",
+    "globals": "17.15.0",
+    "jsdom": "31.0.1",
+    "knip": "6.50.0",
+    "prettier": "3.10.1",
+    "publint": "0.3.25",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-hook-form": "7.92.0",
+    "size-limit": "14.3.0",
+    "tsdown": "0.23.8",
+    "type-coverage": "2.31.2",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vite": "8.4.1",
+    "vitest": "5.1.2",
+    "vitest-axe": "0.1.0"
+  },
+  "typeCoverage": {
+    "project": "tsconfig.json",
+    "strict": true,
+    "atLeast": 99,
+    "ignoreFiles": [
+      "tests/**",
+      "e2e/**",
+      "scripts/**",
+      "*.config.ts"
     ]
   },
-  "browserslist": {
-    "production": [
-      ">0.2%",
-      "not dead",
-      "not op_mini all"
-    ],
-    "development": [
-      "last 1 chrome version",
-      "last 1 firefox version",
-      "last 1 safari version"
-    ]
+  "engines": {
+    "node": ">=22.14"
   }
 }

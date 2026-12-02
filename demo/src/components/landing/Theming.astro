@@ -1,0 +1,73 @@
+---
+import { Code } from '@astrojs/starlight/components';
+import { href } from '../../config/site.ts';
+import { LINKS } from '../../data/landing.ts';
+import { PRESETS, presetCss } from '../../data/presets.ts';
+import { ThemingDemo } from '../../islands/ThemingDemo.tsx';
+import Section from './Section.astro';
+---
+
+<Section
+  id="theming"
+  eyebrow="Theming"
+  title="Styled with CSS variables."
+  lead="No class names to override and no theme object at runtime. Set variables on the component or on any ancestor. Colours take light-dark(), so one rule covers both schemes."
+>
+  <a slot="aside" class="text-link" href={href(LINKS.styling)}>All variables and data attributes</a>
+  <div class="example theming" data-theming data-preset="pill">
+    <div class="example-stage">
+      <ThemingDemo client:visible />
+    </div>
+    <div class="example-code">
+      {
+        PRESETS.map((preset) => (
+          <div data-preset-code={preset.id}>
+            <Code code={presetCss(preset.vars)} lang="css" frame="none" />
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</Section>
+
+<style>
+  .theming {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  @media (min-width: 60rem) {
+    .theming {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .theming .example-code {
+      border-top: 0;
+      border-inline-start: 1px solid var(--border-subtle);
+    }
+  }
+
+  .theming .example-code {
+    min-height: 15.5rem;
+    background: var(--code-bg);
+  }
+
+  .theming [data-preset-code] {
+    display: none;
+  }
+
+  .theming[data-preset='default'] [data-preset-code='default'],
+  .theming[data-preset='pill'] [data-preset-code='pill'],
+  .theming[data-preset='square'] [data-preset-code='square'],
+  .theming[data-preset='teal'] [data-preset-code='teal'],
+  .theming[data-preset='amber'] [data-preset-code='amber'] {
+    display: block;
+  }
+
+  .theming :global(.theming-demo) {
+    display: grid;
+    gap: var(--space-4);
+    align-content: start;
+    min-height: 11rem;
+  }
+</style>

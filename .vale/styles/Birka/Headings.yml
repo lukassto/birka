@@ -1,0 +1,42 @@
+extends: capitalization
+message: "Use sentence case in headings: '%s'."
+level: error
+scope: heading
+match: $sentence
+indicators:
+  - ':'
+exceptions:
+  - I
+  - StrictMode
+  - Backspace
+  - react-hook-form
+  - react-autocomplete-tags-input
+  - API
+  - ARIA
+  - CSS
+  - ESM
+  - FAQ
+  - HTML
+  - IME
+  - JSON
+  - React
+  - RTL
+  - SSR
+  - TypeScript
+  - JavaScript
+  - Playwright
+  - Diataxis
+  - WAI-ARIA
+  - NVDA
+  - VoiceOver
+  - JAWS
+  - TalkBack
+  - Vite
+  - Next.js
+  - Tailwind
+  - React Hook Form
+  - Testing Library
+  - Vitest
+  - birka
+  - Birka
+  - TagsInput

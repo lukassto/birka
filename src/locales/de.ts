@@ -1,0 +1,72 @@
+import type { Messages } from '../core/messages';
+
+export const de: Messages = {
+  tagsLabel: 'Ausgewählte Tags',
+  suggestionsLabel: 'Vorschläge',
+  removeTag: '{label} entfernen',
+  createOption: '"{text}" hinzufügen',
+  noResults: 'Keine Vorschläge',
+  loading: 'Vorschläge werden geladen',
+  error: 'Vorschläge konnten nicht geladen werden',
+  resultsCount: {
+    one: '{count} Vorschlag verfügbar. Mit den Pfeiltasten auswählen.',
+    other: '{count} Vorschläge verfügbar. Mit den Pfeiltasten auswählen.',
+  },
+  recentCount: {
+    one: '{count} zuletzt verwendetes Tag verfügbar. Mit den Pfeiltasten auswählen.',
+    other: '{count} zuletzt verwendete Tags verfügbar. Mit den Pfeiltasten auswählen.',
+  },
+  tagAdded: {
+    one: '{label} hinzugefügt. {count} Tag.',
+    other: '{label} hinzugefügt. {count} Tags.',
+  },
+  tagRemoved: {
+    one: '{label} entfernt. {count} Tag.',
+    other: '{label} entfernt. {count} Tags.',
+  },
+  tagsAddedBulk: '{added} Tags hinzugefügt, {skipped} übersprungen.',
+  tagSelectedForDelete: '{label} ausgewählt. Zum Entfernen erneut Rücktaste drücken.',
+  tagsSelected: {
+    one: '{count} Tag ausgewählt.',
+    other: '{count} Tags ausgewählt.',
+  },
+  duplicate: '{label} ist bereits vorhanden.',
+  maxReached: 'Maximal {max} Tags erreicht.',
+  invalid: '{reason}',
+  notValidated: '{label} konnte nicht geprüft werden.',
+  tooShort: 'Mindestens {min} Zeichen eingeben.',
+  tooLong: 'Höchstens {max} Zeichen verwenden.',
+  notAllowed: '{label} ist nicht in der Liste.',
+  created: '{label} erstellt',
+  editStart: '{label} wird bearbeitet. Eingabe speichert, Escape bricht ab.',
+  editCommit: '{label} gespeichert.',
+  editCancel: 'Bearbeitung abgebrochen.',
+  cleared: 'Alle Tags entfernt.',
+  groupCount: {
+    one: '{count} Vorschlag',
+    other: '{count} Vorschläge',
+  },
+  groupCountLimited: '{count} von {total}',
+  required: 'Mindestens einen Tag hinzufügen.',
+  tagMoved: '{label} an Position {position} von {count} verschoben.',
+  tagAtStart: '{label} steht bereits ganz vorn.',
+  tagAtEnd: '{label} steht bereits ganz hinten.',
+  moveTagEarlier: '{label} nach vorn verschieben',
+  moveTagLater: '{label} nach hinten verschieben',
+  reorderHint:
+    'Alt und eine Pfeiltaste verschieben diesen Tag. Alt und Pos1 oder Ende verschiebt ihn an den Anfang oder ans Ende.',
+  undone: {
+    one: 'Rückgängig gemacht. {count} Tag.',
+    other: 'Rückgängig gemacht. {count} Tags.',
+  },
+  redone: {
+    one: 'Wiederhergestellt. {count} Tag.',
+    other: 'Wiederhergestellt. {count} Tags.',
+  },
+  nothingToUndo: 'Nichts zum Rückgängigmachen.',
+  nothingToRedo: 'Nichts zum Wiederherstellen.',
+  validating: '{label} wird geprüft.',
+  cancelValidation: 'Prüfung von {label} abbrechen',
+  tagRejected: '{label} wurde nicht hinzugefügt: {reason}',
+  editRejected: '{label} wurde nicht gespeichert: {reason}',
+};

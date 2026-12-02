@@ -1,0 +1,15 @@
+extends: existence
+message: "Calibrate the claim: say what birka does, not that it guarantees or fixes everything ('%s')."
+level: error
+ignorecase: true
+scope: text
+tokens:
+  - guarantee
+  - guarantees
+  - guaranteed
+  - bulletproof
+  - foolproof
+  - fully accessible
+  - perfectly accessible
+  - 100% accessible
+  - zero bugs
