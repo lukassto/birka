@@ -2,15 +2,9 @@ name: assistive
 
 # Real screen readers (Guidepup): NVDA on Windows, Orca on Linux, VoiceOver on macOS.
 # Each job drives the built demo with `pnpm e2e:assistive` and uploads the spoken phrase logs.
-# Heavy and slow, so not part of the required `gate`: it runs every night, on demand, and on a
-# pull request only when the component, the flows or this workflow change.
+# These heavy jobs run every night and on demand, not on pull requests: they use real screen
+# readers on three operating systems and are outside the required `gate`.
 on:
-  pull_request:
-    paths:
-      - 'src/**'
-      - 'e2e/assistive/**'
-      - 'playwright.assistive.config.ts'
-      - '.github/workflows/assistive.yml'
   workflow_dispatch:
     inputs:
       debug:
