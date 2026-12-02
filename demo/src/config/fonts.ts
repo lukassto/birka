@@ -4,6 +4,10 @@ import { fontProviders } from 'astro/config';
  * Geist Sans and Geist Mono (SIL OFL 1.1), self-hosted from the Fontsource packages. Each subset
  * is its own file with the unicode range Fontsource publishes, so a browser downloads Latin only
  * unless the page shows other scripts (the locale demo has German and Russian).
+ *
+ * `font-display: optional` with a preload: a font that is not there for the first paint is not
+ * swapped in later, so text never reflows while the page loads. The page then keeps the fallback
+ * faces from `styles/tokens.css`, and the next page gets Geist from the cache.
  */
 const RANGES = {
   latin: 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD',
@@ -20,7 +24,7 @@ function variant(pkg: string, file: string, subset: Subset) {
     src: [`${pkg}/files/${file}-${subset}-wght-normal.woff2`] as [string],
     weight: '100 900',
     style: 'normal' as const,
-    display: 'swap' as const,
+    display: 'optional' as const,
     unicodeRange: RANGES[subset].split(',') as [string, ...string[]],
   };
 }
@@ -33,11 +37,13 @@ function family(name: string, cssVariable: string, pkg: string, file: string, fa
     name,
     cssVariable,
     fallbacks,
+    // The fallback faces are written by hand: the generated one only knows Arial, which Linux lacks.
+    optimizedFallbacks: false,
     options: { variants: [first, ...rest] as [typeof first, ...(typeof first)[]] },
   };
 }
 
 export const fonts = [
-  family('Geist', '--font-geist', '@fontsource-variable/geist', 'geist', ['system-ui', 'sans-serif']),
-  family('Geist Mono', '--font-geist-mono', '@fontsource-variable/geist-mono', 'geist-mono', ['ui-monospace', 'monospace']),
+  family('Geist', '--font-geist', '@fontsource-variable/geist', 'geist', ['Geist Fallback', 'system-ui', 'sans-serif']),
+  family('Geist Mono', '--font-geist-mono', '@fontsource-variable/geist-mono', 'geist-mono', ['Geist Mono Fallback', 'ui-monospace', 'monospace']),
 ];

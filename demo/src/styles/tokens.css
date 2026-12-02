@@ -1,4 +1,32 @@
 /* Design tokens that do not depend on the palette: type, space, shape, motion. */
+
+/*
+ * Fallback faces with the metrics of Geist, for the time before the web font is there and for a
+ * first visit on a slow connection. Arial ships with macOS and Windows; Liberation Sans and Arimo
+ * have the same metrics and cover Linux, ChromeOS and Android. Same for the Courier New group.
+ * The numbers come from the font files: size-adjust is the ratio of the average advance widths
+ * (weighted by letter frequency), the overrides are the Geist ascent, descent and line gap
+ * divided by it.
+ */
+@font-face {
+  font-family: 'Geist Fallback';
+  src: local('Arial'), local('Liberation Sans'), local('Arimo');
+  font-weight: 100 900;
+  size-adjust: 105.5243%;
+  ascent-override: 95.2387%;
+  descent-override: 27.9557%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Geist Mono Fallback';
+  src: local('Courier New'), local('Liberation Mono'), local('Cousine');
+  font-weight: 100 900;
+  size-adjust: 99.9837%;
+  ascent-override: 100.5164%;
+  descent-override: 29.5048%;
+  line-gap-override: 0%;
+}
 :root {
   --font-sans: var(--font-geist), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
