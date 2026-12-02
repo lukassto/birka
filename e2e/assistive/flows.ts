@@ -9,6 +9,9 @@ export interface Flow {
 async function start(ctx: FlowContext): Promise<ReturnType<typeof playground>> {
   await gotoDemo(ctx.page);
   await ctx.reader.navigateToWebContent();
+  // The reader first talks about the page it arrived on. Focusing before it is done cuts the focus
+  // announcement short (Orca: "Finished loading"), so listen until it is silent.
+  await ctx.reader.capture(() => Promise.resolve(), FULL);
   return playground(ctx.page);
 }
 

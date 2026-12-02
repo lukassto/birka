@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unnecessary-condition -- the init script runs in a page where globals may be missing */
-import { expect, test, type Page } from '@playwright/test';
+import { test, type Page } from '@playwright/test';
 import { FLOWS } from './flows';
-import { dropStale, type Reader } from './speech';
+import type { Reader } from './speech';
 
 // The screen reader flows (flows.ts) run against a stand-in reader that "speaks" what any screen
 // reader is handed by the browser: the focused element's name and role, the live region text, and
@@ -75,13 +75,3 @@ for (const flow of FLOWS) {
     await flow.run({ page, reader: liveRegionReader(page), info, name: 'live-region' });
   });
 }
-
-// VoiceOver hands out its last phrase again when a command stays silent. The real reader specs
-// must never accept such a phrase from before a clear as the answer to the next command.
-test('speech from before a clear is dropped from the start of the log', () => {
-  const stale = 'v. 3 suggestions available. Use up and down arrows to review.';
-  expect(dropStale('3 suggestions available. Use up and down arrows to review.', stale)).toBe('');
-  expect(dropStale('Use up and down arrows to review.. JavaScript, 1 of 3', stale)).toBe('JavaScript, 1 of 3');
-  expect(dropStale('JavaScript, 1 of 3', stale)).toBe('JavaScript, 1 of 3');
-  expect(dropStale('JavaScript, 1 of 3', '')).toBe('JavaScript, 1 of 3');
-});

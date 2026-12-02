@@ -65,11 +65,24 @@ jobs:
       - run: pnpm exec guidepup install
       - run: pnpm demo:build
       - run: pnpm exec playwright install --with-deps chromium firefox webkit
-      # Orca and the headed Firefox need a display and a session bus. Guidepup starts AT-SPI,
-      # Speech Dispatcher and Orca on them, and the fixture fails the test if Orca does not answer.
-      - name: Run the flows with Orca (Xvfb and a D-Bus session)
+      # Orca and the headed Firefox need a display, a session bus and a window manager. Guidepup
+      # starts AT-SPI, Speech Dispatcher and Orca on them, and the fixture fails the test if Orca
+      # does not answer. Without a window manager Orca's speech monitor window keeps the keyboard
+      # focus, and the Alt+Tab that Guidepup uses to reach the browser does nothing.
+      - name: Install a window manager for Orca
         if: runner.os == 'Linux'
-        run: xvfb-run --auto-servernum --server-args="-screen 0 1280x720x24" dbus-run-session -- pnpm e2e:assistive
+        run: sudo apt-get install --yes --no-install-recommends openbox
+      - name: Run the flows with Orca (Xvfb, a D-Bus session and openbox)
+        if: runner.os == 'Linux'
+        run: |
+          xvfb-run --auto-servernum --server-args="-screen 0 1280x720x24" dbus-run-session -- bash -c '
+            openbox &
+            for _ in 1 2 3 4 5 6 7 8 9 10; do
+              xprop -root _NET_SUPPORTING_WM_CHECK | grep -q "window id" && break
+              sleep 0.5
+            done
+            xprop -root _NET_SUPPORTING_WM_CHECK
+            pnpm e2e:assistive'
       - name: Run the flows with ${{ matrix.reader }}
         if: runner.os != 'Linux'
         run: pnpm e2e:assistive
