@@ -65,7 +65,7 @@ Every job gets a fresh checkout in a temp directory, made from a git archive: no
 
 ### Where does `--full` run?
 
-With Docker running, the jobs run in the Playwright image of the installed Playwright version, on Linux and with Node 24 (`--node 22` for the other version of the CI matrix). The snapshot is copied into the container, nothing of the working tree is mounted. Without Docker the jobs run on your machine and a warning says so: fonts and browsers then differ from CI. `--host` forces that. `--jobs check,e2e` picks jobs, `--keep` keeps the temp directory.
+With Docker running, the jobs run in the Playwright image of the installed Playwright version, on Linux and with Node 24 (`--node 22` for the other version of the CI matrix). The snapshot is copied into the container, nothing of the working tree is mounted. The container gets four cores, as a CI runner has, so Playwright starts the same number of workers. On an Apple silicon machine the container is `linux/arm64` while CI is `linux/amd64`: timing can still differ, so a red end-to-end spec in the container is read first and compared with CI before it is called a defect. Without Docker the jobs run on your machine and a warning says so: fonts and browsers then differ from CI. `--host` forces that. `--jobs check,e2e` picks jobs, `--keep` keeps the temp directory.
 
 ### How are the property tests seeded?
 
