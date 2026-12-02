@@ -46,13 +46,20 @@ export function rankTags(
   const q = fold(query, opts);
   const cap = strategy === 'fuzzy' ? (opts.maxCandidates ?? DEFAULTS.fuzzyMaxCandidates) : Infinity;
   const hits: Ranked[] = [];
-  for (const tag of tags.slice(0, cap === Infinity ? undefined : cap)) {
+  // Most queries over a long list hit one rank only (all prefixes, all contains). The hits are
+  // then in order already, and sorting 50,000 of them on every keystroke would be wasted work.
+  let ordered = true;
+  let lowest = Infinity;
+  for (const tag of cap === Infinity ? tags : tags.slice(0, cap)) {
     const match =
       typeof strategy === 'function'
         ? strategy(query, tag.label)
         : matchFolded(q, cache.label(tag), strategy);
-    if (match) hits.push({ tag, match });
+    if (!match) continue;
+    if (match.score > lowest) ordered = false;
+    else lowest = match.score;
+    hits.push({ tag, match });
   }
-  hits.sort((a, b) => b.match.score - a.match.score);
+  if (!ordered) hits.sort((a, b) => b.match.score - a.match.score);
   return opts.limit === undefined ? hits : hits.slice(0, opts.limit);
 }

@@ -66,16 +66,18 @@ export function buildOptions(input: OptionsInput, cfg: OptionsConfig): Option[] 
       query,
       { ...cfg, maxCandidates: cfg.fuzzyMaxCandidates ?? DEFAULTS.fuzzyMaxCandidates },
       cfg.cache,
-    ).map((r) => toOption(r.tag, r.match, isSelected(r.tag)));
+    ).map((r) => toOption(r.tag, r.match, selectedKeys.size > 0 && isSelected(r.tag)));
   } else {
     found = input.candidates.map((t) =>
       toOption(t, matchOption(query, t.label, { ...cfg, strategy: 'contains' }), isSelected(t)),
     );
   }
   // Recent entries stay on top and outside the groups.
-  const lead = found.filter((o) => o.recent === true);
+  // Only an empty query lists recent tags, and only a non-empty selection can hide an option:
+  // a typed query over a long list skips these passes over every option.
+  const lead = query === '' ? found.filter((o) => o.recent === true) : [];
   const rest = lead.length === 0 ? found : found.filter((o) => o.recent !== true);
-  const shown = hide ? rest.filter((o) => !o.selected) : rest;
+  const shown = hide && selectedKeys.size > 0 ? rest.filter((o) => !o.selected) : rest;
   const room = cfg.maxSuggestions - lead.length;
   const grouped = cfg.arrange
     ? cfg.arrange(shown, input.candidates, cfg, room)
