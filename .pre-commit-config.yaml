@@ -39,6 +39,14 @@ repos:
         entry: pnpm exec prettier --write --ignore-unknown
         language: system
         types: [text]
+      # Typed lint of the website needs the packed library in demo/node_modules and the generated
+      # Astro types. Neither is in git, so a fresh clone builds them here (about 10 seconds).
+      - id: demo-prepare
+        name: prepare the website for eslint
+        entry: pnpm demo:prepare
+        language: system
+        pass_filenames: false
+        files: ^demo/.*\.(ts|tsx|mjs)$
       - id: eslint
         name: eslint
         entry: pnpm exec eslint --max-warnings 0

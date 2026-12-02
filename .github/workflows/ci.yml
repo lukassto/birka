@@ -36,6 +36,7 @@ jobs:
           pnpm install --lockfile-only
           git diff --exit-code -- pnpm-lock.yaml
       - run: pnpm lint
+      # Builds and packs the library first: the website is linted against the tarball's types.
       - run: pnpm lint:demo
       - run: pnpm typecheck
       - run: pnpm type-coverage
@@ -88,7 +89,10 @@ jobs:
       # so the end-to-end tests run against the files users install.
       - run: pnpm demo:build
       - run: pnpm exec playwright install --with-deps
-      - run: pnpm e2e
+      - run: pnpm e2e --grep-invert popup-virtual-perf
+      # Frame times need a quiet machine: these specs run alone, after the others.
+      - name: Frame time specs, one worker
+        run: pnpm e2e --grep popup-virtual-perf --workers=1
 
   audit:
     runs-on: ubuntu-latest

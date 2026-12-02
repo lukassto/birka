@@ -5,12 +5,14 @@ Thanks for helping. birka is a form control that people rely on with a keyboard 
 ## Setup
 
 ```sh
-node --version        # 22.14 or newer
+node --version        # a current 22 or 24
 corepack enable       # picks the pnpm version from package.json
 pnpm install
 pnpm check
 uvx pre-commit install --hook-type pre-commit --hook-type commit-msg   # or: prek install
 ```
+
+Use the latest patch release of Node 22 or 24. The published package supports Node 22 and newer, but the website under `demo/` is built with Astro, which needs Node 22.23.4 or newer, and `pnpm lint:demo` and `pnpm check:all` run it.
 
 ## Commits and pull requests
 
@@ -22,6 +24,24 @@ uvx pre-commit install --hook-type pre-commit --hook-type commit-msg   # or: pre
 ## Checks
 
 `pnpm check` runs what CI runs for one Node version: lint, typecheck, unit and component tests, build, publint, attw, size budget, knip and the check of the packed files. CI adds a Node matrix, a React 18 job, the end-to-end tests against the packed tarball, `pnpm audit`, spelling, links and the prose rules.
+
+`pnpm check:all` adds the website under `demo/`: lint, typecheck and knip over both workspaces. Run it after a change under `demo/`.
+
+### Do the checks work in a fresh clone?
+
+Yes. Every command works right after `pnpm install`, with no earlier build and in any order. The website is linted and type-checked against files that are not in git: the packed library in `demo/node_modules/birka`, the measured sizes in `demo/src/data/measured.json`, the docs copied into `demo/src/content/docs` and the Astro types in `demo/.astro`. `pnpm demo:prepare` creates all of them. `pnpm lint:demo`, `pnpm typecheck:demo`, `pnpm check:all`, `pnpm demo:dev` and `pnpm demo:build` run it themselves, and the pre-commit hook runs it before eslint when a commit touches a script under `demo/`. Run `pnpm demo:prepare` by hand only when your editor shows unresolved types in `demo/`.
+
+The end-to-end tests need the built site and the browsers:
+
+```sh
+pnpm demo:build
+pnpm exec playwright install
+pnpm e2e
+```
+
+The frame time specs (`e2e/popup-virtual-perf.spec.ts`) need a quiet machine. CI runs them alone with one worker, after the other specs. If they fail locally while the machine is busy, run `pnpm e2e --grep popup-virtual-perf --workers=1`.
+
+The prose checks of the `docs` job use tools outside of pnpm: `vale README.md CONTRIBUTING.md SECURITY.md SUPPORT.md docs`, `typos` and `lychee --offline --include-fragments README.md docs`.
 
 ## Rules
 

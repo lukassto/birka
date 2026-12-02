@@ -8,6 +8,7 @@
     "install:packed": "node scripts/install-packed.mjs",
     "sync:docs": "node scripts/sync-docs.ts",
     "prepare:site": "pnpm install:packed && pnpm measure && pnpm sync:docs",
+    "prepare:check": "pnpm prepare:site && astro sync",
     "dev": "pnpm prepare:site && astro dev --port 4173",
     "build": "pnpm prepare:site && pnpm typecheck && astro build --force",
     "preview": "astro preview --port 4173",

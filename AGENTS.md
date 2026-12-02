@@ -38,7 +38,7 @@ Dependencies point down only: `ui` imports `react`, `react` imports `core`, `cor
 ## Workflow
 
 - `pnpm check`: lint, format, typecheck, type coverage, tests with coverage, build, directives, publint, attw, size, knip and the pack check. It must pass before a commit.
-- `pnpm check:all`: `check` plus lint, typecheck and knip of the website. Run it after a change under `demo/`.
+- `pnpm check:all`: `check` plus lint, typecheck and knip of the website. Run it after a change under `demo/`. It works in a fresh clone: `pnpm demo:prepare` (part of it, and of `lint:demo` and `typecheck:demo`) builds the packed library and the generated types the website is checked against.
 - `pnpm demo:build`, then `pnpm e2e`: all specs in Chromium, Firefox and WebKit, one attempt each. `pnpm e2e:ime`, `pnpm e2e:touch` (four devices in three engines) and `pnpm e2e:assistive` (real screen readers) run the special suites.
 - `pnpm mutation`: Stryker on the core. Slow, run it for changes to the reducer or the pipeline.
 - Single steps: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm size`, `pnpm knip`, `pnpm pack:check`.

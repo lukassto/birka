@@ -3,8 +3,7 @@ message: "Use sentence case in headings: '%s'."
 level: error
 scope: heading
 match: $sentence
-indicators:
-  - ':'
+# No `indicators: ':'`: the docs keep lower case after a colon ("Warning: the input ...").
 exceptions:
   - I
   - StrictMode
@@ -36,6 +35,9 @@ exceptions:
   - Tailwind
   - React Hook Form
   - Testing Library
+  - Conventional Commits
+  - Server Action
+  - Server Actions
   - Vitest
   - birka
   - Birka
