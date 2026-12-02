@@ -25,6 +25,10 @@ async function focusField(ctx: FlowContext) {
   return f;
 }
 
+/** NVDA speaks a word with a capital inside as two words: "Java Script", "Type Script". */
+const JAVASCRIPT = 'java ?script';
+const TYPESCRIPT = 'type ?script';
+
 /** "1 of 3" in English, "1 von 3" in German, "1 из 3" in Russian. */
 const position = (n: number, total: number): string => `${String(n)} (of|von|из) ${String(total)}`;
 
@@ -33,6 +37,7 @@ export const FLOWS: Flow[] = [
     name: 'focus announces the label and the combobox role',
     async run(ctx) {
       await focusField(ctx);
+      await ctx.describeFocus?.();
       await expectSpoken(ctx, 'focus', /your stack/);
       await expectSpoken(ctx, 'focus-role', /(combo ?box|edit|text field|editable|entry)/);
     },
@@ -53,7 +58,7 @@ export const FLOWS: Flow[] = [
       await expectSpoken(ctx, 'count', /3 suggestions available/);
       await clear(ctx);
       await ctx.reader.press('ArrowDown', FULL);
-      await expectSpoken(ctx, 'option-1', new RegExp(`javascript.*${position(1, 3)}`));
+      await expectSpoken(ctx, 'option-1', new RegExp(`${JAVASCRIPT}.*${position(1, 3)}`));
       await clear(ctx);
       await ctx.reader.press('ArrowDown', FULL);
       await expectSpoken(ctx, 'option-2', new RegExp(`java.*${position(2, 3)}`));
@@ -67,7 +72,7 @@ export const FLOWS: Flow[] = [
       await ctx.reader.press('ArrowDown', FULL);
       await clear(ctx);
       await ctx.reader.press('Enter', FULL);
-      await expectSpoken(ctx, 'added', /javascript added 3 tags/);
+      await expectSpoken(ctx, 'added', new RegExp(`${JAVASCRIPT} added 3 tags`));
     },
   },
   {
@@ -76,10 +81,10 @@ export const FLOWS: Flow[] = [
       await focusField(ctx);
       await clear(ctx);
       await ctx.reader.press('Backspace', FULL);
-      await expectSpoken(ctx, 'selected', /typescript selected press backspace again to remove/);
+      await expectSpoken(ctx, 'selected', new RegExp(`${TYPESCRIPT} selected press backspace again to remove`));
       await clear(ctx);
       await ctx.reader.press('Backspace', FULL);
-      await expectSpoken(ctx, 'removed', /typescript removed 1 tag/);
+      await expectSpoken(ctx, 'removed', new RegExp(`${TYPESCRIPT} removed 1 tag`));
     },
   },
   {
@@ -106,7 +111,8 @@ export const FLOWS: Flow[] = [
       await expectSpoken(ctx, 'loading', /loading suggestions/);
       await expectSpoken(ctx, 'loaded', /suggestions? available/);
 
-      await control(ctx.page, /Latency/).fill('0');
+      // Not 0: an error that arrives with the key press is cut off by the key echo of VoiceOver.
+      await control(ctx.page, /Latency/).fill('500');
       await control(ctx.page, 'Fail requests').check();
       await focusInput(ctx, f);
       await clear(ctx);
@@ -124,10 +130,10 @@ export const FLOWS: Flow[] = [
       await ctx.reader.type('jav', FULL);
       await expectSpoken(ctx, 'de-count', /3 vorschläge verfügbar/);
       await ctx.reader.press('ArrowDown', FULL);
-      await expectSpoken(ctx, 'de-option', new RegExp(`javascript.*${position(1, 3)}`));
+      await expectSpoken(ctx, 'de-option', new RegExp(`${JAVASCRIPT}.*${position(1, 3)}`));
       await clear(ctx);
       await ctx.reader.press('Enter', FULL);
-      await expectSpoken(ctx, 'de-added', /javascript hinzugefügt 3 tags/);
+      await expectSpoken(ctx, 'de-added', new RegExp(`${JAVASCRIPT} hinzugefügt 3 tags`));
     },
   },
   {
@@ -141,7 +147,7 @@ export const FLOWS: Flow[] = [
       // The count, not the listbox name "Подсказки", which a reader may also speak.
       await expectSpoken(ctx, 'ru-count', /3 подсказки используйте стрелки/);
       await ctx.reader.press('ArrowDown', FULL);
-      await expectSpoken(ctx, 'ru-option', new RegExp(`javascript.*${position(1, 3)}`));
+      await expectSpoken(ctx, 'ru-option', new RegExp(`${JAVASCRIPT}.*${position(1, 3)}`));
     },
   },
 ];

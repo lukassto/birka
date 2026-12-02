@@ -72,7 +72,7 @@ function liveRegionReader(page: Page): Reader {
 for (const flow of FLOWS) {
   test(`live-region reader: ${flow.name}`, async ({ page }, info) => {
     await install(page);
-    await flow.run({ page, reader: liveRegionReader(page), info, name: 'live-region', rereadsLastPhrase: false });
+    await flow.run({ page, reader: liveRegionReader(page), info, name: 'live-region' });
   });
 }
 

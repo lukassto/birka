@@ -30,7 +30,8 @@ jobs:
   screen-reader:
     name: ${{ matrix.reader }} (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    # VoiceOver needs about 35 minutes: every command waits until the reader is silent.
+    timeout-minutes: 60
     permissions:
       contents: read
     strategy:

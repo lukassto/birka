@@ -16,6 +16,12 @@ export interface Reader {
   navigateToWebContent(): Promise<void>;
   /** Runs an action that is not a reader command and records what the reader says about it. */
   capture<T>(action: () => Promise<T>, options?: typeof FULL): Promise<unknown>;
+  /**
+   * Only VoiceOver: it is asked for its last phrase, so a silent command reads the phrase before it
+   * again. `sync` records that phrase as a log entry of its own. NVDA and Orca send speech events
+   * and never repeat one.
+   */
+  sync?(): Promise<unknown>;
 }
 
 export interface FlowContext {
@@ -24,12 +30,9 @@ export interface FlowContext {
   info: TestInfo;
   /** Short reader name for attachments: voiceover, nvda, orca. */
   name: string;
-  /**
-   * VoiceOver is asked for its last phrase, so a silent command reads the phrase before it again.
-   * NVDA and Orca send speech events and never repeat one.
-   */
-  rereadsLastPhrase: boolean;
-  /** The last log entry before the latest clear. Only used with `rereadsLastPhrase`. */
+  /** Asks the reader to describe the focused item again, where a reader has a command for it. */
+  describeFocus?: () => Promise<void>;
+  /** The last log entry before the latest clear. Only used with a reader that has `sync`. */
   stale?: string;
 }
 
@@ -62,14 +65,15 @@ export function dropStale(entry: string, stale: string): string {
 
 /** The phrase log since the last clear, without speech that is older than the clear. */
 async function phrases(ctx: FlowContext): Promise<string[]> {
-  const log = [...(await ctx.reader.spokenPhraseLog())];
-  if (!ctx.rereadsLastPhrase || !ctx.stale) return log;
+  // A command that met silence leaves an empty entry.
+  const log = (await ctx.reader.spokenPhraseLog()).filter(Boolean);
+  if (!ctx.reader.sync || !ctx.stale) return log;
   const fresh: string[] = [];
   for (const entry of log) {
     // Only the start of the log can be stale: after the first new phrase a repeat is real speech.
     fresh.push(fresh.some(Boolean) ? entry : dropStale(entry, ctx.stale));
   }
-  return fresh;
+  return fresh.filter(Boolean);
 }
 
 /** Everything the reader spoke since the last clear, normalised, as one string. */
@@ -78,6 +82,7 @@ async function heard(ctx: FlowContext): Promise<string> {
 }
 
 export async function clear(ctx: FlowContext): Promise<void> {
+  await ctx.reader.sync?.();
   const last = (await ctx.reader.spokenPhraseLog()).findLast(Boolean);
   if (last) ctx.stale = last;
   await ctx.reader.clearSpokenPhraseLog();
