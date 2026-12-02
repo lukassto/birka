@@ -43,7 +43,9 @@ Dependencies point down only: `ui` imports `react`, `react` imports `core`, `cor
 - `pnpm mutation`: Stryker on the core. Slow, run it for changes to the reducer or the pipeline.
 - Single steps: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm size`, `pnpm knip`, `pnpm pack:check`.
 - `pnpm preflight`: the CI `check` and `docs` jobs in a clean checkout, under a minute. `pnpm preflight --full` adds React 18, the end-to-end tests in the Linux container of CI and 5,000 runs per property. The steps come from `.github/workflows/ci.yml`. See "Preflight" in `CONTRIBUTING.md`.
-- Hooks, once per clone and before the first commit: `uvx pre-commit install --hook-type pre-commit --hook-type commit-msg --hook-type pre-push` (or `prek install`). The pre-push hook runs `pnpm preflight`. Never skip a hook with `--no-verify`.
+- `pnpm check:docs`: the `docs` job of CI in the working tree, in one command (dashes, Vale, typos, lychee). Run it after a change to prose, and to a string or a comment that the spell check reads. `pnpm check` does not include it, `pnpm preflight` does.
+- Hooks, once per clone: `pnpm install` installs them, `pnpm hooks:install` does it by hand (`uvx pre-commit install --hook-type pre-commit --hook-type commit-msg --hook-type pre-push`, or `prek install`). Check that `.git/hooks/pre-commit` exists before the first commit. The pre-push hook runs `pnpm preflight`. Never skip a hook with `--no-verify`.
+- Property tests (fast-check) are seeded at random, so a failure on CI can be new. Repeat it with the printed seed, fix the cause, and add the counterexample to `examples` or as a test of its own. `FC_NUM_RUNS=20000 pnpm exec vitest run tests/core` hunts longer.
 - pnpm only, with the committed lockfile. Do not add npm or yarn lockfiles.
 - Never commit secrets. gitleaks runs in pre-commit and CI.
 

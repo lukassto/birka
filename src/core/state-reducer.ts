@@ -2,7 +2,7 @@ import { warn } from './dev';
 import type { MessageRef } from './messages';
 import type { Action, Enhancer, ReducerConfig, Result, TagsState } from './state';
 import { swapError, withDerived, withTags } from './state-reducer-effects';
-import { uniqueId } from './tags';
+import { sameTags as same, uniqueId } from './tags';
 import type { Tag, TagLike } from './types';
 
 /** The part of the state a `stateReducer` reads: before the action as `state`, after it as `changes`. */
@@ -49,9 +49,6 @@ function view(state: TagsState): Fields {
     error: state.error,
   };
 }
-
-const same = (a: readonly Tag[], b: readonly Tag[]): boolean =>
-  a.length === b.length && a.every((tag, i) => tag === b[i]);
 
 /** Tags from what the reducer returned, with unique ids. `null` when an item is not a tag. */
 function toCleanTags(list: unknown): Tag[] | null {
