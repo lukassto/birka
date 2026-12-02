@@ -69,7 +69,6 @@ Dependencies point down only: `ui` imports `react`, `react` imports `core`, `cor
 ## Do not
 
 - Do not weaken a test to make it pass.
-- Do not start a red job again to get a green one. Read the log, and count with the flake census when the cause is not in the diff.
 - Do not edit `.pre-commit-config.yaml`, `.github/workflows/` or `.gitleaks.toml` without saying so in the PR.
 - Do not bump versions or edit `CHANGELOG.md` by hand. release-please does both.
 - Do not add a TypeScript 7 dependency until typescript-eslint supports it.

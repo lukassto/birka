@@ -7,7 +7,7 @@ import { randomInt } from 'node:crypto';
  * it changes the generated cases of all properties, so it needs a reason like any other test change.
  */
 export const FIXED_SEED = 20_261_202;
-/** The value of `FC_SEED` that asks for a new seed per run. The nightly job uses it. */
+/** The value of `FC_SEED` that asks for a new seed per run, to hunt for new counterexamples. */
 const RANDOM = 'random';
 /** The seed is a signed 32 bit integer in fast-check. Positive values are easier to copy. */
 const MAX_SEED = 0x7fff_ffff;

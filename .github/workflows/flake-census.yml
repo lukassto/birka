@@ -1,19 +1,18 @@
 name: flake census
 
 # Measures how often the required tests fail on one and the same commit. Started by hand only:
-# it repeats the test steps of ci.yml N times on the given ref and counts, per test and browser,
-# in how many runs the test failed. Not part of the gate. One started census costs N + 1 jobs.
+# it repeats the test steps of ci.yml N times on the head of the branch it is started on and
+# counts, per test and browser, in how many runs the test failed. Not part of the gate. One
+# started census costs N + 1 jobs.
 #
-# Start it on a branch that has this file, with the commit to test as `ref`:
-#   gh workflow run flake-census.yml --ref <branch> -f ref=<sha> -f repeats=10
-# The test steps run the code of `ref`, the report script comes from the branch.
+#   gh workflow run flake-census.yml --ref <branch> -f repeats=10
+#
+# There is no input for another commit on purpose: a job that checks out a ref from an input runs
+# that code with the cache of the branch it was started on, which for `main` is the cache that
+# the release jobs read. To test an old commit, put a branch on it that has this file.
 on:
   workflow_dispatch:
     inputs:
-      ref:
-        description: Commit, branch or tag to test. Empty tests the branch the census is started on.
-        required: false
-        type: string
       repeats:
         description: Runs of the test steps on that commit.
         required: true
@@ -24,7 +23,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: flake-census-${{ inputs.ref || github.ref }}
+  group: flake-census-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -44,7 +43,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.ref }}
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -61,22 +59,16 @@ jobs:
         run: pnpm exec vitest run --coverage.enabled=false --reporter=default --reporter=json --outputFile.json="$REPORTS/unit.json"
       - run: pnpm demo:build
       - run: pnpm exec playwright install --with-deps
-      - name: End-to-end tests without the frame time specs
+      - name: End-to-end tests
         continue-on-error: true
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ env.REPORTS }}/e2e.json
-        run: pnpm e2e --grep-invert popup-virtual-perf --reporter=json,list
-      # Commits before the frame time specs got their own config have them in the main suite.
+        run: pnpm e2e --reporter=json,list
       - name: Frame time specs, one worker
         continue-on-error: true
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ env.REPORTS }}/perf.json
-        run: |
-          if [ -f playwright.perf.config.ts ]; then
-            pnpm e2e:perf --reporter=json,list
-          else
-            pnpm e2e --grep popup-virtual-perf --workers=1 --reporter=json,list
-          fi
+        run: pnpm e2e:perf --reporter=json,list
       # Also after a timeout: the reports that were written before it still count.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
@@ -94,7 +86,6 @@ jobs:
     permissions:
       contents: read
     steps:
-      # The report script comes from the branch the census was started on, not from the tested ref.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -109,10 +100,10 @@ jobs:
           merge-multiple: true
       - name: Failures per test and browser
         env:
-          TESTED_REF: ${{ inputs.ref || github.ref_name }}
+          TESTED_REF: ${{ github.ref_name }}
           REPEATS: ${{ inputs.repeats }}
         # bash by name runs with pipefail, so a failure of the script is not hidden by tee.
         shell: bash
         run: |
           node scripts/flake-report.ts reports/flake \
-            --title "Flake census of $TESTED_REF, $REPEATS runs" --expect "$REPEATS" | tee -a "$GITHUB_STEP_SUMMARY"
+            --title "Flake census of $TESTED_REF at ${GITHUB_SHA:0:7}, $REPEATS runs" --expect "$REPEATS" | tee -a "$GITHUB_STEP_SUMMARY"

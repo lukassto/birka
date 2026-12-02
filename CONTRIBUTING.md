@@ -108,7 +108,7 @@ FC_SEED=991236904 FC_NUM_RUNS=50000 pnpm test   # repeat a run from its printed 
 
 ### How often does a test fail?
 
-The `flake census` workflow answers that with data. Start it by hand on a branch, with the commit to test as `ref`. It repeats the unit tests, the end-to-end tests and the frame time specs up to ten times on that commit and writes a table to the summary of the run: per test and browser, in how many runs it failed, with the first line of the error.
+The `flake census` workflow answers that with data. Start it by hand on the branch to test (`gh workflow run flake-census.yml --ref <branch> -f repeats=10`). It repeats the unit tests, the end-to-end tests and the frame time specs up to ten times on the head of that branch and writes a table to the summary of the run: per test and browser, in how many runs it failed, with the first line of the error.
 
 `pnpm flake:report` builds the same table from reports on your machine:
 
