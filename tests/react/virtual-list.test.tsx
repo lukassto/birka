@@ -71,6 +71,14 @@ describe('useVirtualList', () => {
     expect(indexes()).toEqual(Array.from({ length: 6 + DEFAULTS.virtualOverscan }, (_, i) => i));
   });
 
+  it('keeps the padding of the list out of CSS transitions', () => {
+    // A page-wide `transition-duration` (the usual reduced-motion reset) would apply the new
+    // padding a frame late. The hook reads the scroll height right after it renders, and a jump
+    // to the end of a list whose rows were not measured yet stopped short of the last row.
+    render(<List />);
+    expect(screen.getByTestId('list').style.transitionProperty).toBe('none');
+  });
+
   it('respects overscan and the row kind when estimating unmeasured rows', () => {
     render(<List overscan={1} />);
     expect(indexes()).toEqual([0, 1, 2, 3, 4, 5, 6]);

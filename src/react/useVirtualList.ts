@@ -202,6 +202,10 @@ export function useVirtualList<R extends RowDescriptor = RowDescriptor>(
     ? {
         position: 'relative',
         boxSizing: 'content-box',
+        // The padding must apply at once. A page-wide `transition-duration` (the common
+        // reduced-motion reset) would delay it by a frame, and the scroll height read in the
+        // layout effect would be the one of the previous layout.
+        transitionProperty: 'none',
         paddingBlockStart: rowStart(layout, range.start),
         paddingBlockEnd: layout.total - rowStart(layout, range.end),
       }
