@@ -89,17 +89,6 @@ jobs:
       # so the end-to-end tests run against the files users install.
       - run: pnpm demo:build
       - run: pnpm exec playwright install --with-deps
-      # TEMPORARY, removed before merge: which fonts the runner resolves, and the layout specs repeated.
-      - name: Temporary diagnostics, fonts on the runner
-        run: |
-          uname -m
-          for name in Arial 'Liberation Sans' Arimo sans-serif system-ui Geist 'Courier New' 'Liberation Mono' Cousine monospace ui-monospace; do
-            printf '%s -> ' "$name"
-            fc-match "$name"
-          done
-          fc-list : family | sort -u
-      - name: Temporary diagnostics, layout specs repeated
-        run: pnpm e2e e2e/site.spec.ts --project=chromium --grep "layout stability" --repeat-each=15
       - run: pnpm e2e --grep-invert popup-virtual-perf
       # Frame times need a quiet machine: these specs run alone, after the others.
       - name: Frame time specs, one worker
