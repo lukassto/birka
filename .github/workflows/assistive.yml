@@ -36,7 +36,7 @@ jobs:
     #   echoed by Orca ("return", "backspace") but do not reach the page. The focus and the
     #   suggestion count announcements are verified. The job keeps running, nightly and on
     #   demand, as a diagnostic.
-    # - VoiceOver: it runs, is permitted and speaks on the runner, and 15 or 16 of the 18 tests
+    # - VoiceOver: it runs, is permitted and speaks on the runner, and 15 to 18 of the 18 tests
     #   pass per run. In the three flows where Enter adds a tag and closes the popup in the same
     #   moment, VoiceOver sometimes says "collapsed" for the combobox and then never speaks the live
     #   region ("JavaScript added. 3 tags.", "Maximum of 3 tags reached."). The recorder asks

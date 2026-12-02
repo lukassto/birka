@@ -50,7 +50,7 @@ What the workflow verifies on GitHub's runners today (pull request 6, six runs):
 | --- | --- | --- |
 | NVDA, Chromium and Firefox | All nine flows in both browsers, 18 of 18, in 4 of 6 runs. The other two runs passed 17 of 18, each with one Firefox test | Has to pass |
 | Orca, Firefox | The focus announcement with label and role, the suggestion count in English, German and Russian, and the loading and error announcements, 3 of 9 flows | Diagnostic, `continue-on-error` |
-| VoiceOver, WebKit and Chromium | 15 to 16 of 18 tests per run. Focus, count, option position, Backspace, async and Russian pass every time. In the three flows where Enter adds a tag and closes the popup, VoiceOver sometimes says `collapsed` and never speaks the live region. The recorder asks every 20 ms and shows the phrase is absent, not missed | Diagnostic, `continue-on-error`, until the component announces after the popup has closed |
+| VoiceOver, WebKit and Chromium | 15 to 18 of 18 tests per run, 18 in one run of four. Focus, count, option position, Backspace, async and Russian pass every time. In the three flows where Enter adds a tag and closes the popup, VoiceOver sometimes says `collapsed` and never speaks the live region. The recorder asks every 20 ms and shows the phrase is absent, not missed | Diagnostic, `continue-on-error`, until the component announces after the popup has closed |
 
 Orca runs under Xvfb, where Arrow Down, Enter and Backspace are echoed by Orca but stay outside the page, so its job covers the announcements that need no such key. A red Orca job is written to the job summary and opens no issue.
 
