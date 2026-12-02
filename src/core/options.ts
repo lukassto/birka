@@ -4,7 +4,7 @@ import type { Strategy } from './match';
 import { matchOption } from './match';
 import type { FoldOptions } from './normalize';
 import { normalizeKey } from './normalize';
-import type { FoldCache } from './rank';
+import type { FoldCache, ScanNotes } from './rank';
 import { rankTags } from './rank';
 import { emptyQueryOptions } from './recent';
 import type { KeyFn } from './tags';
@@ -52,6 +52,7 @@ export function buildOptions(input: OptionsInput, cfg: OptionsConfig): Option[] 
   const isSelected = (tag: Tag): boolean => selectedKeys.has(cfg.getKey(tag));
   const hide = cfg.hideSelected && !cfg.allowDuplicates;
   let found: Option[];
+  const notes: ScanNotes = {};
   if (query === '') {
     found = emptyQueryOptions(input.candidates, input.recent ?? [], {
       maxRecent: Math.min(cfg.maxRecent ?? DEFAULTS.maxRecent, cfg.maxSuggestions),
@@ -61,12 +62,14 @@ export function buildOptions(input: OptionsInput, cfg: OptionsConfig): Option[] 
       isSelected,
     });
   } else if (cfg.filter) {
+    const marks = selectedKeys.size > 0;
     found = rankTags(
       input.candidates,
       query,
       { ...cfg, maxCandidates: cfg.fuzzyMaxCandidates ?? DEFAULTS.fuzzyMaxCandidates },
       cfg.cache,
-    ).map((r) => toOption(r.tag, r.match, selectedKeys.size > 0 && isSelected(r.tag)));
+      notes,
+    ).map((r) => toOption(r.tag, r.match, marks && isSelected(r.tag)));
   } else {
     found = input.candidates.map((t) =>
       toOption(t, matchOption(query, t.label, { ...cfg, strategy: 'contains' }), isSelected(t)),
@@ -85,12 +88,15 @@ export function buildOptions(input: OptionsInput, cfg: OptionsConfig): Option[] 
   const visible = lead.length === 0 ? grouped : [...lead, ...grouped];
   if (!cfg.allowCreate || cfg.showCreateOption === 'never' || query === '') return visible;
   // The create row is left out when the text is a listed label or an already selected tag.
-  // Both checks run once per list, with the folded labels of the cache.
+  // The scan of a long list answers the first check. Otherwise the labels are folded here.
   const hidden = (): boolean => {
-    const text = normalizeKey(query, cfg);
-    const label = (tag: Tag): string =>
-      cfg.cache ? cfg.cache.label(tag).text.trim() : normalizeKey(tag.label, cfg);
-    return found.some((o) => label(o.tag) === text) || selectedKeys.has(cfg.getKey(toTag(query)));
+    const listed = (): boolean => {
+      const text = normalizeKey(query, cfg);
+      const label = (tag: Tag): string =>
+        cfg.cache ? cfg.cache.label(tag).text.trim() : normalizeKey(tag.label, cfg);
+      return found.some((o) => label(o.tag) === text);
+    };
+    return (notes.exact ?? listed()) || selectedKeys.has(cfg.getKey(toTag(query)));
   };
   const wantsCreate = cfg.showCreateOption === 'always' || !hidden();
   if (!wantsCreate) return visible;

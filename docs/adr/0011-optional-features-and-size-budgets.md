@@ -44,6 +44,18 @@ The stylesheet is published without its comments and line breaks (`tsdown.config
 
 `stateReducer` is a feature behind `birka/state-reducer`, with a budget of 2.4 kB (measured 2.23 kB). Inside the base it would have cost about 2.2 kB for every user: the function itself is one call, but keeping the events true to an overridden change (rebuilt `add`, `remove` and `change` events, announcements, undo steps, checks of what came back) is most of the code. The limit for the base was about 0.3 kB. The base passes the option on to the reducer configuration and names the missing import in development: 40 bytes in `birka` (17.84 kB of 18 kB) and 50 bytes in `birka/headless` (16.12 kB of 16.2 kB). No base budget moved.
 
+## Addendum: Scanning long suggestion lists
+
+Typing over 50,000 suggestions held frames for more than 100 ms in Firefox on a small machine. Every keystroke looked each label up in a `WeakMap`, built about eight short-lived objects per hit and folded the labels of all hits a second time for the create row. The scan now reads the folded labels of a list by position, finds a hit without allocating, shares one match between labels that are hit at the same place and tells the create row whether a label equals the query. A keystroke that hits all 50,000 labels takes about a fifth of the time in the ranking.
+
+This is the matching that every user runs, so it cannot move behind an entry point. It costs 0.22 kB, and the three base budgets move by 0.2 kB:
+
+| Entry | Before | Measured | Budget |
+|---|---|---|---|
+| `birka` (styled component) | 18 kB | 18.12 kB | 18.2 kB |
+| `birka/headless` | 16.2 kB | 16.38 kB | 16.4 kB |
+| `birka/core` | 9.4 kB | 9.53 kB | 9.6 kB |
+
 ## Consequences
 
 - Breaking for users of grouped suggestions and of `portal`: add `features={[groups]}` or `features={[portal]}`. The group prop getters moved from the hook result to `birka/groups` and take the hook result as their first argument. `groupOptions` and `toSections` moved from `birka/core` and `birka/headless` to `birka/groups`.

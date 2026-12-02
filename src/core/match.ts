@@ -2,7 +2,7 @@ import { SCORES } from './config';
 import * as DEFAULTS from './defaults';
 import type { FoldOptions, Folded } from './normalize';
 import { fold, mergeRanges, toOriginalRange } from './normalize';
-import type { Match, MatchStrategy, Range } from './types';
+import type { Match, MatchStrategy } from './types';
 
 export type CustomMatcher = (query: string, label: string) => Match | null;
 export type Strategy = MatchStrategy | CustomMatcher;
@@ -13,19 +13,17 @@ function isWordStart(text: string, index: number): boolean {
   return index === 0 || !WORD_CHAR.test(text.charAt(index - 1));
 }
 
-function toMatch(
-  label: Folded,
-  score: number,
-  spans: readonly (readonly [number, number])[],
-): Match {
-  const ranges: Range[] = mergeRanges(spans.map(([s, e]) => toOriginalRange(label, s, e)));
-  return { score, ranges };
-}
-
-function findWordPrefix(text: string, q: string): number {
-  let at = text.indexOf(q);
-  while (at !== -1 && !isWordStart(text, at)) at = text.indexOf(q, at + 1);
-  return at;
+/**
+ * Where the folded query starts in the folded text, or -1. A hit at a word start wins over an
+ * earlier hit inside a word, as in the ranking. Nothing is allocated here: a long list is
+ * scanned with it on every keystroke, and most labels of such a list do not match.
+ */
+function locate(query: string, text: string, strategy: MatchStrategy): number {
+  if (strategy === 'prefix') return text.startsWith(query) ? 0 : -1;
+  const first = text.indexOf(query);
+  let at = first;
+  while (at > 0 && !isWordStart(text, at)) at = text.indexOf(query, at + 1);
+  return at === -1 && strategy === 'contains' ? first : at;
 }
 
 function fuzzy(label: Folded, q: string): Match | null {
@@ -43,27 +41,50 @@ function fuzzy(label: Folded, q: string): Match | null {
     previous = at;
     from = at + ch.length;
   }
-  return toMatch(label, Math.min(score, SCORES.fuzzyMax), spans);
+  const ranges = mergeRanges(spans.map(([s, e]) => toOriginalRange(label, s, e)));
+  return { score: Math.min(score, SCORES.fuzzyMax), ranges };
 }
 
 /** Matches an already folded query against an already folded label. */
 export function matchFolded(q: Folded, label: Folded, strategy: MatchStrategy): Match | null {
-  const query = q.text.trim();
+  return matchText(q.text.trim(), label, strategy);
+}
+
+/** Matches of one scan by their start, shared between the labels they are the same for. */
+export type MatchMemo = Map<number, Match>;
+
+/**
+ * `matchFolded` for a query that is folded and trimmed already, as once per scanned list.
+ * Labels that fold unit by unit and have the hit at the same place get the same match from
+ * `memo`: a query that hits 50,000 labels then leaves a few objects behind and not 150,000,
+ * which a garbage collector has to move and free on every keystroke.
+ */
+export function matchText(
+  query: string,
+  label: Folded,
+  strategy: MatchStrategy,
+  memo?: MatchMemo,
+): Match | null {
   if (query === '') return { score: 0, ranges: [] };
   const text = label.text;
-  const span = (at: number): [number, number][] => [[at, at + query.length]];
-  if (text === query) return toMatch(label, SCORES.exact, span(0));
-  if (strategy === 'fuzzy') {
-    const direct = matchFolded(q, label, 'word-prefix');
-    return direct ?? fuzzy(label, query);
-  }
-  if (text.startsWith(query)) return toMatch(label, SCORES.prefix, span(0));
-  if (strategy === 'prefix') return null;
-  const word = findWordPrefix(text, query);
-  if (word !== -1) return toMatch(label, SCORES.wordPrefix, span(word));
-  if (strategy === 'word-prefix') return null;
-  const at = text.indexOf(query);
-  return at === -1 ? null : toMatch(label, SCORES.contains, span(at));
+  // Fuzzy takes a direct hit at a word start first and looks for scattered letters after it.
+  const at = locate(query, text, strategy === 'fuzzy' ? 'word-prefix' : strategy);
+  if (at === -1) return strategy === 'fuzzy' ? fuzzy(label, query) : null;
+  const end = at + query.length;
+  const score =
+    at > 0
+      ? isWordStart(text, at)
+        ? SCORES.wordPrefix
+        : SCORES.contains
+      : text === query
+        ? SCORES.exact
+        : SCORES.prefix;
+  const plain = label.starts[at] === at && label.ends[end - 1] === end;
+  const known = plain ? memo?.get(at) : undefined;
+  if (known?.score === score) return known;
+  const match: Match = { score, ranges: [toOriginalRange(label, at, end)] };
+  if (plain) memo?.set(at, match);
+  return match;
 }
 
 export interface MatchOptions extends FoldOptions {

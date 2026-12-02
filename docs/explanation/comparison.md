@@ -27,9 +27,9 @@ Three camps exist. Small tag inputs often lack a real combobox. Design-system co
 
 | Entry | Measured | Budget |
 |---|---|---|
-| `birka` (styled component) | 17.84 kB | 18 kB |
-| `birka/headless` | 16.12 kB | 16.2 kB |
-| `birka/core` | 9.28 kB | 9.4 kB |
+| `birka` (styled component) | 18.12 kB | 18.2 kB |
+| `birka/headless` | 16.38 kB | 16.4 kB |
+| `birka/core` | 9.53 kB | 9.6 kB |
 | `birka/reorder` | 2.34 kB | 2.7 kB |
 | `birka/history` | 0.85 kB | 1 kB |
 | `birka/async-validate` | 2.24 kB | 2.3 kB |

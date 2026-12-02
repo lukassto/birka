@@ -2,21 +2,21 @@
   {
     "name": "styled TagsInput (gzip)",
     "path": "dist/index.js",
-    "limit": "18 kB",
+    "limit": "18.2 kB",
     "gzip": true,
     "ignore": ["react", "react-dom"]
   },
   {
     "name": "core + hook",
     "path": "dist/headless.js",
-    "limit": "16.2 kB",
+    "limit": "16.4 kB",
     "gzip": true,
     "ignore": ["react", "react-dom"]
   },
   {
     "name": "core only",
     "path": "dist/core.js",
-    "limit": "9.4 kB",
+    "limit": "9.6 kB",
     "gzip": true
   },
   {
