@@ -128,6 +128,21 @@ html[data-theme-switching] *::after {
   padding-block-start: 1.25rem;
 }
 
+/*
+ * Starlight ends the sidebar with an empty 1px `::after` as bottom spacing. While the document
+ * still arrives, a frame can be painted with the pseudo-element at the top of the sidebar, and
+ * the list then pushes it down: a layout shift. Padding gives the same spacing and cannot move.
+ */
+@media (min-width: 50rem) {
+  .sidebar-content::after {
+    content: none;
+  }
+
+  .sidebar-content {
+    padding-block-end: calc(1rem + 1px);
+  }
+}
+
 .sidebar-content ul {
   --sl-sidebar-item-padding-inline: 0.625rem;
 }
