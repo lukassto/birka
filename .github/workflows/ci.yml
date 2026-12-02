@@ -89,6 +89,9 @@ jobs:
       # so the end-to-end tests run against the files users install.
       - run: pnpm demo:build
       - run: pnpm exec playwright install --with-deps
+      # TEMPORARY, removed before merge: the layout and font specs repeated on the runner.
+      - name: Temporary diagnostics, layout and font specs repeated
+        run: pnpm e2e e2e/site.spec.ts e2e/fonts.spec.ts e2e/platform.spec.ts --project=chromium --grep "layout|stays put|font|face|fold" --repeat-each=15
       - run: pnpm e2e --grep-invert popup-virtual-perf
       # Frame times need a quiet machine: these specs run alone, after the others.
       - name: Frame time specs, one worker
