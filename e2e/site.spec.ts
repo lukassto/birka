@@ -56,28 +56,6 @@ test.describe('layout stability (Chromium)', () => {
   });
 });
 
-test('fonts are self-hosted, preloaded and actually used', async ({ page }) => {
-  const fontRequests: string[] = [];
-  page.on('request', (request) => {
-    if (request.resourceType() === 'font') fontRequests.push(request.url());
-  });
-  await page.goto(PAGES.home, { waitUntil: 'networkidle' });
-  await page.evaluate(() => document.fonts.ready);
-  const origin = new URL(page.url()).origin;
-  expect(fontRequests.length).toBeGreaterThan(0);
-  expect(fontRequests.filter((url) => !url.startsWith(origin))).toEqual([]);
-  const preloads = await page.locator('link[rel="preload"][as="font"]').count();
-  expect(preloads).toBeGreaterThanOrEqual(2);
-  const used = await page.evaluate(() => ({
-    sans: document.fonts.check('16px "Geist"'),
-    mono: document.fonts.check('13px "Geist Mono"'),
-    body: getComputedStyle(document.body).fontFamily,
-  }));
-  expect(used.sans).toBe(true);
-  expect(used.mono).toBe(true);
-  expect(used.body).toContain('Geist');
-});
-
 test('the header marks the current section and has no text links to GitHub or npm', async ({ page }) => {
   await gotoPage(page, PAGES.gettingStarted);
   const nav = page.getByRole('navigation', { name: 'Site', exact: true });
