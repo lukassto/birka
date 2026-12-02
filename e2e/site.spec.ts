@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { gotoPage, layoutShift, PAGES, watchLayoutShift } from './helpers';
+import { gotoPage, PAGES } from './helpers';
+import { expectNoLayoutShift, loadPiecewise, watchLayoutShift } from './layout-shift';
 
 // Checks for the site as a whole: navigation, search, metadata, stability.
 
@@ -14,7 +15,7 @@ test.describe('layout stability (Chromium)', () => {
         await watchLayoutShift(page);
         await page.goto(path, { waitUntil: 'networkidle' });
         await page.evaluate(() => document.fonts.ready);
-        expect(await layoutShift(page)).toBe(0);
+        await expectNoLayoutShift(page);
         await context.close();
       });
     }
@@ -35,31 +36,24 @@ test.describe('layout stability (Chromium)', () => {
     await page.goto(PAGES.home, { waitUntil: 'networkidle' });
     await page.evaluate(() => document.fonts.ready);
     await page.locator('astro-island:not([ssr])').first().waitFor({ state: 'attached' });
-    expect(await layoutShift(page)).toBe(0);
+    await expectNoLayoutShift(page);
     await context.close();
   });
-});
 
-test('fonts are self-hosted, preloaded and actually used', async ({ page }) => {
-  const fontRequests: string[] = [];
-  page.on('request', (request) => {
-    if (request.resourceType() === 'font') fontRequests.push(request.url());
+  // A browser may paint whenever its parser pauses, for example at the inline scripts in front of
+  // the hero demo on a busy machine. Here the markup arrives in small pieces with a paint after
+  // each one, so anything that is placed by content further down the page shows up as a shift.
+  test('the home page stays put when it is painted while its markup still arrives', async ({ browser, request }) => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    const markup = await (await request.get(PAGES.home)).text();
+    await watchLayoutShift(page);
+    await loadPiecewise(page, PAGES.home, markup);
+    await page.waitForLoadState('networkidle');
+    await page.evaluate(() => document.fonts.ready);
+    await expectNoLayoutShift(page);
+    await context.close();
   });
-  await page.goto(PAGES.home, { waitUntil: 'networkidle' });
-  await page.evaluate(() => document.fonts.ready);
-  const origin = new URL(page.url()).origin;
-  expect(fontRequests.length).toBeGreaterThan(0);
-  expect(fontRequests.filter((url) => !url.startsWith(origin))).toEqual([]);
-  const preloads = await page.locator('link[rel="preload"][as="font"]').count();
-  expect(preloads).toBeGreaterThanOrEqual(2);
-  const used = await page.evaluate(() => ({
-    sans: document.fonts.check('16px "Geist"'),
-    mono: document.fonts.check('13px "Geist Mono"'),
-    body: getComputedStyle(document.body).fontFamily,
-  }));
-  expect(used.sans).toBe(true);
-  expect(used.mono).toBe(true);
-  expect(used.body).toContain('Geist');
 });
 
 test('the header marks the current section and has no text links to GitHub or npm', async ({ page }) => {

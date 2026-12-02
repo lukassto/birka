@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { gotoPage, layoutShift, PAGES, watchLayoutShift } from './helpers';
+import { gotoPage, PAGES } from './helpers';
+import { expectNoLayoutShift, watchLayoutShift } from './layout-shift';
 
 // Shortcuts show the modifier of the visitor's platform. The page ships both variants and an inline
 // head script picks one before the first paint, so there is no flash and no layout shift.
@@ -114,7 +115,7 @@ for (const [name, spec] of Object.entries(PLATFORMS)) {
       for (const path of [PAGES.home, PAGES.keyboard]) {
         await page.goto(path, { waitUntil: 'networkidle' });
         await page.evaluate(() => document.fonts.ready);
-        expect(await layoutShift(page)).toBe(0);
+        await expectNoLayoutShift(page);
       }
     });
   });
