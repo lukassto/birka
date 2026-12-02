@@ -51,7 +51,7 @@ npm does not validate the entry when you save it, so a typo only shows up as an 
 Also:
 
 - `repository.url` in `package.json` must match the GitHub repository exactly, `git+https://github.com/lukassto/birka.git`.
-- Trusted publishing needs GitHub-hosted runners, npm 11.5.1 or newer and Node 22.14 or newer. The publish job uses Node 24 and checks the npm version.
+- Trusted publishing needs GitHub-hosted runners, npm 11.5.1 or newer and Node 22.14 or newer. This is a requirement of the publish tooling, not of the package: `engines.node` stays at `>=22` for users. The publish job uses Node 24 and checks both versions before it builds.
 - In the package settings, set publishing access to require two-factor authentication and disallow tokens.
 - Decide whether the trusted publisher may publish directly or only stage. A solo project can allow direct publishing.
 

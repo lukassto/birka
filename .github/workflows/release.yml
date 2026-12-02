@@ -56,8 +56,11 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org
           package-manager-cache: false # release builds must not read caches written by other runs
-      - name: npm supports trusted publishing
+      # A requirement of the publish tooling only. Users of the package need Node 22 (engines).
+      - name: Node and npm support trusted publishing
         run: |
+          node --version
+          node -e 'const [a,b]=process.versions.node.split(".").map(Number); if (a<22||(a===22&&b<14)) { console.error("Node 22.14 or newer is required"); process.exit(1); }'
           npm --version
           node -e 'const [a,b,c]=require("child_process").execSync("npm --version").toString().trim().split(".").map(Number); if (a<11||(a===11&&(b<5||(b===5&&c<1)))) { console.error("npm 11.5.1 or newer is required"); process.exit(1); }'
       - run: pnpm install --frozen-lockfile
