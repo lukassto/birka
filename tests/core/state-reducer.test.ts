@@ -4,7 +4,7 @@ import { withHistory } from '../../src/core/history';
 import { reduce } from '../../src/core/reducer';
 import { withReorder } from '../../src/core/reorder';
 import type { Action, Effect, ReducerConfig, TagsState } from '../../src/core/state';
-import type { StateReducer } from '../../src/core/state-reducer';
+import type { StateOverrides, StateReducer } from '../../src/core/state-reducer';
 import { withStateReducer } from '../../src/core/state-reducer';
 import { makeConfig, ofType, stateWith } from './helpers';
 
@@ -579,7 +579,7 @@ describe('withStateReducer: invariants', () => {
     fc.constant<Action>({ type: 'REMOVE_SELECTED' }),
     fc.constantFrom('a', 'b', 'c').map((id): Action => ({ type: 'MOVE_TAG', id, to: 'next' })),
   );
-  const answers = fc.array(
+  const answers: fc.Arbitrary<StateOverrides[]> = fc.array(
     fc.record(
       {
         tags: fc.oneof(
@@ -596,55 +596,93 @@ describe('withStateReducer: invariants', () => {
     { minLength: 1, maxLength: 12 },
   );
 
+  /** Every action of one run keeps the state valid and the effects true to it. */
+  function holds(list: Action[], replies: StateOverrides[]): void {
+    let turn = 0;
+    const cfg = makeConfig(
+      {
+        historyLimit: 5,
+        reorderable: true,
+        stateReducer: (_s, _a, changes) => ({ ...changes, ...replies[turn++ % replies.length] }),
+      },
+      ['apple', 'avocado'],
+    );
+    let state = stateWith(['a', 'b']);
+    for (const action of list) {
+      const out = reducer(state, action, cfg);
+      const next = out.state;
+      const ids = next.tags.map((t) => t.id);
+      expect(new Set(ids).size).toBe(ids.length);
+      expect(next.tags.every((t) => typeof t.label === 'string' && t.label !== '')).toBe(true);
+      expect(typeof next.draft).toBe('string');
+      expect(typeof next.open).toBe('boolean');
+      if (next.activeIndex !== null) {
+        expect(next.open).toBe(true);
+        expect(next.activeIndex).toBeGreaterThanOrEqual(0);
+        expect(next.activeIndex).toBeLessThan(cfg.options.length);
+      }
+      expect(next.selection.every((id) => ids.includes(id))).toBe(true);
+      const changes = ofType(out.effects, 'change');
+      const was = state.tags;
+      const moved = next.tags.length !== was.length || next.tags.some((t, i) => t !== was[i]);
+      expect(changes).toHaveLength(moved ? 1 : 0);
+      if (moved) expect(changes[0]?.tags).toBe(next.tags);
+      for (const add of ofType(out.effects, 'add')) expect(next.tags).toContain(add.tag);
+      for (const remove of ofType(out.effects, 'remove')) {
+        expect(ids).not.toContain(remove.tag.id);
+      }
+      expect(ofType(out.effects, 'inputChange')).toHaveLength(next.draft === state.draft ? 0 : 1);
+      expect(ofType(out.effects, 'openChange')).toHaveLength(next.open === state.open ? 0 : 1);
+      state = next;
+    }
+  }
+
+  // Found by the property below on CI (fast-check seed -814779842): the reducer answers a redo
+  // with other tags, so the next snapshot of the history is the list that is already shown.
+  const redoOntoTheShownTags: [Action[], StateOverrides[]] = [
+    [
+      { type: 'REDO' },
+      { type: 'BACKSPACE_EMPTY' },
+      { type: 'MOVE_TAG', id: 'a', to: 'next' },
+      { type: 'CLEAR' },
+      { type: 'UNDO' },
+      { type: 'UNDO' },
+      { type: 'REDO' },
+      { type: 'REDO' },
+    ],
+    [{ tags: ['a'] }, { tags: [] }, {}, {}, {}],
+  ];
+
+  it('reports no change for an undo onto tags the reducer already put there', () => {
+    // Undo of [a, b, c] proposes [a, b]. The reducer answers [a], which is also the step below.
+    const cfg = makeConfig({
+      historyLimit: 5,
+      stateReducer: (_s, action, changes) =>
+        action.type === 'UNDO' ? { tags: changes.tags.slice(0, 1) } : changes,
+    });
+    const add = (text: string): Action => ({ type: 'COMMIT_MANY', texts: [text], source: 'typed' });
+    let state = stateWith(['a']);
+    for (const action of [add('b'), add('c'), { type: 'UNDO' } as const]) {
+      state = reducer(state, action, cfg).state;
+    }
+    expect(labels(state)).toEqual(['a']);
+    const again = reducer(state, { type: 'UNDO' }, cfg);
+    expect(again.state.tags).toBe(state.tags);
+    expect(ofType(again.effects, 'change')).toHaveLength(0);
+    expect(keys(again.effects)).toEqual(['nothingToUndo']);
+  });
+
+  it('reports no change for a redo onto the tags that are already there', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    holds(...redoOntoTheShownTags);
+  });
+
   it('whatever comes back: valid state, unique ids, and one change per change of the tags', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    fc.assert(
-      fc.property(fc.array(actions, { maxLength: 12 }), answers, (list, replies) => {
-        let turn = 0;
-        const cfg = makeConfig(
-          {
-            historyLimit: 5,
-            reorderable: true,
-            stateReducer: (_s, _a, changes) => ({
-              ...changes,
-              ...replies[turn++ % replies.length],
-            }),
-          },
-          ['apple', 'avocado'],
-        );
-        let state = stateWith(['a', 'b']);
-        for (const action of list) {
-          const out = reducer(state, action, cfg);
-          const next = out.state;
-          const ids = next.tags.map((t) => t.id);
-          expect(new Set(ids).size).toBe(ids.length);
-          expect(next.tags.every((t) => typeof t.label === 'string' && t.label !== '')).toBe(true);
-          expect(typeof next.draft).toBe('string');
-          expect(typeof next.open).toBe('boolean');
-          if (next.activeIndex !== null) {
-            expect(next.open).toBe(true);
-            expect(next.activeIndex).toBeGreaterThanOrEqual(0);
-            expect(next.activeIndex).toBeLessThan(cfg.options.length);
-          }
-          expect(next.selection.every((id) => ids.includes(id))).toBe(true);
-          const changes = ofType(out.effects, 'change');
-          const was = state.tags;
-          const moved = next.tags.length !== was.length || next.tags.some((t, i) => t !== was[i]);
-          expect(changes).toHaveLength(moved ? 1 : 0);
-          if (moved) expect(changes[0]?.tags).toBe(next.tags);
-          for (const add of ofType(out.effects, 'add')) expect(next.tags).toContain(add.tag);
-          for (const remove of ofType(out.effects, 'remove')) {
-            expect(ids).not.toContain(remove.tag.id);
-          }
-          expect(ofType(out.effects, 'inputChange')).toHaveLength(
-            next.draft === state.draft ? 0 : 1,
-          );
-          expect(ofType(out.effects, 'openChange')).toHaveLength(next.open === state.open ? 0 : 1);
-          state = next;
-        }
-      }),
+    fc.assert(fc.property(fc.array(actions, { maxLength: 12 }), answers, holds), {
       // At least 300 runs, more when FC_NUM_RUNS asks for more (preflight, nightly).
-      { numRuns: Math.max(300, fc.readConfigureGlobal().numRuns ?? 0) },
-    );
+      numRuns: Math.max(300, fc.readConfigureGlobal().numRuns ?? 0),
+      examples: [redoOntoTheShownTags],
+    });
   });
 });

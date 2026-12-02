@@ -143,6 +143,24 @@ describe('withHistory', () => {
     expect(state.tags).toHaveLength(1000);
   });
 
+  it('skips a snapshot of the tags that are shown: no step, no change', () => {
+    const start = stateWith(['a', 'b']);
+    const [a] = start.tags;
+    const shown = [...start.tags];
+    // Undo: the copy of the shown tags is skipped, the step below it is taken.
+    const stacked = { ...start, history: { past: [[a!], shown, shown], future: [shown] } };
+    const undo = reducer(stacked, { type: 'UNDO' }, cfg);
+    expect(labels(undo.state)).toEqual(['a']);
+    expect(ofType(undo.effects, 'change')).toHaveLength(1);
+    expect(undo.state.history?.past).toEqual([]);
+    // Redo: nothing but copies, so there is nothing to redo and they are dropped.
+    const redo = reducer(stacked, { type: 'REDO' }, cfg);
+    expect(redo.state.tags).toBe(start.tags);
+    expect(ofType(redo.effects, 'change')).toHaveLength(0);
+    expect(ofType(redo.effects, 'announce')[0]?.ref.key).toBe('nothingToRedo');
+    expect(redo.state.history).toEqual({ past: stacked.history.past, future: [] });
+  });
+
   it('undo then redo is the identity for any run of adds and removes', () => {
     fc.assert(
       fc.property(
