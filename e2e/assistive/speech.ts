@@ -22,7 +22,7 @@ export interface FlowContext {
   page: Page;
   reader: Reader;
   info: TestInfo;
-  /** Short reader name for attachments: voiceover, nvda, orca. */
+  /** Short reader name for attachments: voiceover, nvda. */
   name: string;
   /** False for a reader that names the active option without its position. Default: true. */
   speaksPosition?: boolean;

@@ -90,7 +90,7 @@ The spec items that need a browser, and the spec that covers each. All run in Ch
 | 99 focus-visible | `e2e/focus.spec.ts`. The ring also shows for mouse focus, by design. |
 | 100 dark mode contrast | `e2e/theme.spec.ts`, `e2e/a11y.spec.ts` |
 | 101 popup flip | `e2e/popup.spec.ts`, `e2e/popup-portal.spec.ts` |
-| 102 screen readers | `e2e/assistive/*.sr.ts` with VoiceOver, NVDA and Orca (`pnpm e2e:assistive`), `e2e/assistive/flows-live-region.spec.ts`, `e2e/a11y-tree.spec.ts` |
+| 102 screen readers | `e2e/assistive/*.sr.ts` with VoiceOver and NVDA (`pnpm e2e:assistive`), `e2e/assistive/flows-live-region.spec.ts`, `e2e/a11y-tree.spec.ts` |
 | 103 touch scroll and tap | `e2e/touch/touch.touch.ts`, `e2e/touch/reorder.touch.ts`, `e2e/touch/features.touch.ts` |
 | 104 real form submit | `e2e/forms.spec.ts`, `e2e/forms-native.spec.ts` |
 | Optional features on the real site | `e2e/playground/*.spec.ts`: reorder, history, asynchronous validation, groups and rich options, windowed list, portal, recent tags, quoted paste, state reducer |

@@ -6,7 +6,7 @@ import type { Reader } from './speech';
 // The screen reader flows (flows.ts) run against a stand-in reader that "speaks" what any screen
 // reader is handed by the browser: the focused element's name and role, the live region text, and
 // the active option with its position. It needs no OS permission and runs in all three engines, so
-// the phrases the real VoiceOver, NVDA and Orca specs expect are checked on every run.
+// the phrases the real VoiceOver and NVDA specs expect are checked on every run.
 // It is a model of the accessibility API, not a screen reader; the real readers run in
 // `pnpm e2e:assistive` and the CI workflow.
 

@@ -69,7 +69,7 @@ Spec numbers refer to the test plan (`research/spec.md`, section 13). "Section" 
 |---|---|
 | `a11y-tree.spec.ts` | Accessibility tree and live region text per state, all engines |
 | `assistive/flows-live-region.spec.ts` | Screen reader flows against a live-region reader, all engines |
-| `assistive/*.sr.ts` | Real VoiceOver, NVDA, Orca through Guidepup (`pnpm e2e:assistive`, workflow `assistive.yml`) |
+| `assistive/*.sr.ts` | Real VoiceOver and NVDA through Guidepup (`pnpm e2e:assistive`, workflow `assistive.yml`) |
 | `ime.spec.ts`, `ime-cdp.spec.ts` | Japanese, Chinese, Korean flows, Safari ordering, 30 ms guard, CDP IME in Chromium |
 | `touch/touch.touch.ts` | Taps, long press, swipe, virtual keyboard, hit areas: 4 devices x 3 engines (`pnpm e2e:touch`) |
 | `touch/reorder.touch.ts` | A tag dragged by touch on the playground. Real touch input in Chromium, dispatched touch and pointer events on the pressed element in Firefox and WebKit |
