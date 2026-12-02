@@ -1,7 +1,6 @@
 import react from '@astrojs/react';
 import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
-import { fonts } from './src/config/fonts.ts';
 import { brandAssets } from './src/integrations/brand-assets.ts';
 import { docsSync } from './src/integrations/docs-sync.ts';
 import { headTags } from './src/config/head.ts';
@@ -14,7 +13,6 @@ export default defineConfig({
   base: SITE.base,
   trailingSlash: 'always',
   build: { format: 'directory' },
-  fonts,
   integrations: [
     brandAssets(),
     docsSync(),
@@ -28,6 +26,7 @@ export default defineConfig({
       social: [{ icon: 'github', label: 'GitHub', href: SITE.repoUrl }],
       customCss: [
         'birka/styles.css',
+        './src/styles/fonts.css',
         './src/styles/tokens.css',
         './src/styles/palette.css',
         './src/styles/starlight.css',

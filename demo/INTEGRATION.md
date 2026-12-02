@@ -75,7 +75,7 @@ The script records the hero card of the landing page and serves `demo/dist` itse
 
 - Versions via `npm view`: astro 7.4.13, @astrojs/starlight 0.43.2, @astrojs/react 7.1.9, @astrojs/check 0.9.12, @fontsource-variable/geist 5.3.0, @fontsource-variable/geist-mono 5.3.0, sharp 0.35.6, react 19.3.1, react-hook-form 7.92.0.
 - Action SHAs via `gh api` (latest release tag, annotated tags dereferenced): checkout v7.0.1, setup-node v7.2.0, pnpm/action-setup v6.1.1, upload-pages-artifact v5.0.0, deploy-pages v5.0.1.
-- Fonts: Geist Sans and Geist Mono, SIL Open Font License 1.1, self-hosted from the Fontsource packages. The licence text ships in each package.
+- Fonts: Geist Sans and Geist Mono, SIL Open Font License 1.1, self-hosted from the Fontsource packages (`src/styles/fonts.css`). The licence texts are in `public/licenses` and are served with the site.
 
 ## Notes for the library
 
