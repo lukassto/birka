@@ -172,6 +172,19 @@ describe('flake report: counting', () => {
     ).toBe('Error: Property failed after 7 tests (fast-check seed -42, path "6:1")');
   });
 
+  it('adds the expected and the received value of an assertion', () => {
+    const error =
+      'Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 0\nReceived: 0.0318\n\n  36 |';
+    expect(firstErrorLine(error)).toBe(
+      'Error: expect(received).toBe(expected) // Object.is equality (expected 0, received 0.0318)',
+    );
+    const locator =
+      'Error: expect(locator).toHaveText(expected) failed\n\nLocator: x\nExpected string: "a"\nReceived string: ""\nTimeout: 5000ms';
+    expect(firstErrorLine(locator)).toBe(
+      'Error: expect(locator).toHaveText(expected) failed (expected "a", received "")',
+    );
+  });
+
   it('renders a markdown table and escapes the column separator', () => {
     const summary = summarize([
       { suite: 'e2e', records: readReport(playwright('unexpected', 'a | b')) ?? [] },

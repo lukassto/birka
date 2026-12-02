@@ -3,12 +3,11 @@ name: flake census
 # Measures how often the required tests fail on one and the same commit. Started by hand only:
 # it repeats the test steps of ci.yml N times on the given ref and counts, per test and browser,
 # in how many runs the test failed. Not part of the gate. One started census costs N + 1 jobs.
+#
+# Start it on a branch that has this file, with the commit to test as `ref`:
+#   gh workflow run flake-census.yml --ref <branch> -f ref=<sha> -f repeats=10
+# The test steps run the code of `ref`, the report script comes from the branch.
 on:
-  # TEMPORARY, removed before this branch is merged: GitHub starts a workflow by hand only when
-  # the file is on the default branch or has run once. This one run on the branch registers it.
-  push:
-    branches: [ci/flake-census]
-    paths: [.github/workflows/flake-census.yml]
   workflow_dispatch:
     inputs:
       ref:
@@ -39,7 +38,7 @@ jobs:
       fail-fast: false
       matrix:
         # The choice above is the cap: at most ten runs.
-        run: ${{ fromJSON('{"2":[1,2],"5":[1,2,3,4,5],"10":[1,2,3,4,5,6,7,8,9,10]}')[inputs.repeats || '2'] }}
+        run: ${{ fromJSON('{"2":[1,2],"5":[1,2,3,4,5],"10":[1,2,3,4,5,6,7,8,9,10]}')[inputs.repeats] }}
     env:
       REPORTS: reports/flake/run-${{ matrix.run }}
     steps:
@@ -110,7 +109,7 @@ jobs:
       - name: Failures per test and browser
         env:
           TESTED_REF: ${{ inputs.ref || github.ref_name }}
-          REPEATS: ${{ inputs.repeats || '2' }}
+          REPEATS: ${{ inputs.repeats }}
         # bash by name runs with pipefail, so a failure of the script is not hidden by tee.
         shell: bash
         run: |

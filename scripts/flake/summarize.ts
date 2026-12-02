@@ -30,8 +30,17 @@ const ERROR_LINE_MAX = 200;
 // eslint-disable-next-line no-control-regex -- terminal colors in error messages
 const ANSI = /\u001b\[[0-9;]*m/g;
 const SEED = /seed:\s*(-?\d+),\s*path:\s*"([^"]*)"/;
+const EXPECTED = /^\s*Expected[^:\n]*:\s*(.+)$/m;
+const RECEIVED = /^\s*Received[^:\n]*:\s*(.+)$/m;
 
-/** First line of an error that says something, without colors. A fast-check seed is added. */
+const shorten = (text: string): string =>
+  text.length > ERROR_LINE_MAX ? `${text.slice(0, ERROR_LINE_MAX)}...` : text;
+
+/**
+ * First line of an error that says something, without colors. The expected and the received value
+ * of an assertion and the seed of a fast-check property are added, because the first line of
+ * those errors names neither.
+ */
 export function firstErrorLine(error: string): string {
   const clean = error.replace(ANSI, '');
   const line =
@@ -39,9 +48,15 @@ export function firstErrorLine(error: string): string {
       .split('\n')
       .map((part) => part.trim())
       .find((part) => part !== '') ?? '';
-  const short = line.length > ERROR_LINE_MAX ? `${line.slice(0, ERROR_LINE_MAX)}...` : line;
+  const expected = EXPECTED.exec(clean)?.[1]?.trim();
+  const received = RECEIVED.exec(clean)?.[1]?.trim();
   const seed = SEED.exec(clean);
-  return seed === null ? short : `${short} (fast-check seed ${seed[1]}, path "${seed[2]}")`;
+  const parts = [shorten(line)];
+  if (expected !== undefined && received !== undefined) {
+    parts.push(`(expected ${shorten(expected)}, received ${shorten(received)})`);
+  }
+  if (seed !== null) parts.push(`(fast-check seed ${seed[1]}, path "${seed[2]}")`);
+  return parts.join(' ');
 }
 
 export function summarize(runs: readonly Run[]): Summary {
